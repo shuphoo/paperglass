@@ -1,0 +1,119 @@
+"""Server tests. No network and no API keys: the model provider is replaced by a fake."""
+
+import json
+import os
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+_home = tempfile.TemporaryDirectory()
+os.environ["PAPERGLASS_HOME"] = _home.name
+for _name in ("PAPERGLASS_PROVIDER", "PAPERGLASS_MODEL", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ELEVENLABS_API_KEY"):
+    os.environ.pop(_name, None)
+
+from paperglass import config, llm  # noqa: E402
+from paperglass.server import make_server  # noqa: E402
+
+
+class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = make_server(0)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.answer = "{}"
+        cls._real = llm.complete
+        llm.complete = lambda cfg, messages, tier="default": cls.answer
+
+    @classmethod
+    def tearDownClass(cls):
+        llm.complete = cls._real
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def call(self, method, path, body=None, token=True, host=None):
+        headers = {}
+        if token:
+            headers["X-PG-Token"] = self.server.token
+        if host:
+            headers["Host"] = host
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.server.url.rstrip("/") + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as err:
+            return err.code, err.read()
+
+    def test_page_carries_the_token(self):
+        status, body = self.call("GET", "/", token=False)
+        self.assertEqual(status, 200)
+        self.assertIn(self.server.token.encode(), body)
+        self.assertNotIn(b"__PG_TOKEN__", body)
+
+    def test_api_needs_the_token(self):
+        self.assertEqual(self.call("GET", "/api/state", token=False)[0], 403)
+
+    def test_foreign_host_header_is_refused(self):
+        self.assertEqual(self.call("GET", "/", host="evil.example")[0], 403)
+
+    def test_state_without_a_model(self):
+        (config.home() / "config.json").unlink(missing_ok=True)
+        status, body = self.call("GET", "/api/state")
+        self.assertEqual(status, 200)
+        self.assertFalse(json.loads(body)["has_llm"])
+
+    def test_store_round_trip(self):
+        self.assertFalse(json.loads(self.call("GET", "/api/store/c_1")[1])["exists"])
+        self.assertEqual(self.call("PUT", "/api/store/c_1", {"title": "T", "n": [1, 2]})[0], 200)
+        self.assertEqual(json.loads(self.call("GET", "/api/store/c_1")[1]), {"exists": True, "data": {"title": "T", "n": [1, 2]}})
+        self.assertEqual(self.call("DELETE", "/api/store/c_1")[0], 200)
+        self.assertFalse(json.loads(self.call("GET", "/api/store/c_1")[1])["exists"])
+
+    def test_store_rejects_path_tricks(self):
+        self.assertEqual(self.call("GET", "/api/store/..%2Fconfig")[0], 400)
+
+    def test_sample_text_and_json(self):
+        type(self).answer = 'Here you go:\n```json\n{"latex": "\\pi_\\theta", "n": 3}\n```'
+        status, body = self.call("POST", "/api/sample", {"input": "hi", "json": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["value"], {"latex": "\\pi_\\theta", "n": 3})
+        status, body = self.call("POST", "/api/sample", {"input": [{"role": "user", "content": "hi"}]})
+        self.assertIn("Here you go", json.loads(body)["text"])
+
+    def test_sample_reports_bad_json(self):
+        type(self).answer = "sorry, no json today"
+        status, body = self.call("POST", "/api/sample", {"input": "hi", "json": True})
+        self.assertEqual(status, 502)
+        self.assertEqual(json.loads(body)["code"], "invalid_json")
+
+    def test_secrets_never_come_back(self):
+        status, body = self.call("POST", "/api/config", {"provider": "openai", "api_key": "sk-secret-123", "model": "m", "base_url": "http://localhost:1/v1"})
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"sk-secret-123", body)
+        self.assertTrue(json.loads(body)["has_key"])
+        self.assertNotIn(b"sk-secret-123", self.call("GET", "/api/config")[1])
+        # an empty key keeps the stored one
+        self.call("POST", "/api/config", {"api_key": "", "model": "m2"})
+        self.assertEqual(config.stored()["api_key"], "sk-secret-123")
+        self.assertTrue(json.loads(self.call("GET", "/api/state")[1])["has_llm"])
+
+
+class JsonTest(unittest.TestCase):
+    def test_plain(self):
+        self.assertEqual(llm.extract_json('[1, {"a": 2}]'), [1, {"a": 2}])
+
+    def test_prose_around(self):
+        self.assertEqual(llm.extract_json('Sure! {"a": 1} Hope that helps.'), {"a": 1})
+
+    def test_latex_backslashes(self):
+        self.assertEqual(llm.extract_json('{"x": "\\frac{a}{b} and \\alpha"}'), {"x": "\\frac{a}{b} and \\alpha"})
+
+    def test_nothing(self):
+        with self.assertRaises(ValueError):
+            llm.extract_json("no json")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,171 @@
+"""The local server behind the Paperglass window. Standard library only; listens on 127.0.0.1."""
+
+from __future__ import annotations
+
+import hmac
+import json
+import re
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from urllib.parse import urlsplit
+
+from . import __version__, config, llm, voice
+from .llm import LLMError
+
+MAX_BODY = 8 * 1024 * 1024
+DOC_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def _page() -> str:
+    return resources.files("paperglass").joinpath("static/index.html").read_text(encoding="utf-8")
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Paperglass/" + __version__
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):  # keep the terminal quiet
+        pass
+
+    # ---- plumbing ----
+    def _send(self, status: int, body: bytes, ctype: str = "application/json") -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, status: int = 200) -> None:
+        self._send(status, json.dumps(obj).encode("utf-8"))
+
+    def _fail(self, err: LLMError) -> None:
+        self._json({"code": err.code, "message": err.message}, err.status)
+
+    def _body(self) -> dict:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > MAX_BODY:
+            raise LLMError("local", "Request is empty or too large.", 413)
+        try:
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+        except ValueError:
+            raise LLMError("local", "Request is not JSON.", 400)
+        if not isinstance(data, dict):
+            raise LLMError("local", "Request is not an object.", 400)
+        return data
+
+    def _guard(self, path: str) -> bool:
+        """Only this machine's own window may talk to the server."""
+        if self.headers.get("Host", "") not in self.server.hosts:
+            self._send(403, b"Forbidden", "text/plain")
+            return False
+        if path.startswith("/api/"):
+            token = self.headers.get("X-PG-Token", "")
+            if not hmac.compare_digest(token, self.server.token):
+                self._send(403, b"Forbidden", "text/plain")
+                return False
+        return True
+
+    def _route(self, method: str) -> None:
+        path = urlsplit(self.path).path
+        if not self._guard(path):
+            return
+        try:
+            if method == "GET" and path in ("/", "/index.html"):
+                html = _page().replace("__PG_TOKEN__", self.server.token)
+                self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+            elif path == "/api/state" and method == "GET":
+                cfg = config.load()
+                self._json({"version": __version__, "provider": cfg["provider"], "model": cfg["model"],
+                            "has_llm": config.has_llm(cfg), "has_voice": config.has_voice(cfg)})
+            elif path == "/api/config" and method == "GET":
+                self._json(config.public(config.load()))
+            elif path == "/api/config" and method == "POST":
+                config.save(self._body())
+                self._json(config.public(config.load()))
+            elif path == "/api/sample" and method == "POST":
+                self._sample(self._body())
+            elif path == "/api/voices" and method == "GET":
+                cfg = config.load()
+                self._json(voice.voices(cfg) if config.has_voice(cfg) else [])
+            elif path == "/api/tts" and method == "POST":
+                body = self._body()
+                cfg = config.load()
+                if not config.has_voice(cfg):
+                    raise LLMError("local", "No voice key is set. Add one in Settings.", 400)
+                self._send(200, voice.speak(cfg, str(body.get("text", "")), str(body.get("voice", ""))), "audio/mpeg")
+            elif path.startswith("/api/store/"):
+                self._store(method, path[len("/api/store/"):])
+            else:
+                self._send(404, b"Not found", "text/plain")
+        except LLMError as err:
+            self._fail(err)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as err:  # never take the server down for one bad request
+            self._fail(LLMError("local", f"Paperglass hit an internal error: {type(err).__name__}: {err}", 500))
+
+    def _sample(self, body: dict) -> None:
+        cfg = config.load()
+        tier = body.get("tier") if body.get("tier") in ("quick", "default", "complex") else "default"
+        text = llm.complete(cfg, llm.normalise(body.get("input")), tier)
+        if not body.get("json"):
+            self._json({"text": text})
+            return
+        try:
+            value = llm.extract_json(text)
+        except ValueError:
+            self._json({"code": "invalid_json", "message": "The model's answer was not valid JSON.", "text": text[:2000]}, 502)
+            return
+        self._json({"text": text, "value": value})
+
+    def _store(self, method: str, doc_id: str) -> None:
+        if not DOC_ID.match(doc_id):
+            raise LLMError("local", "Bad document name.", 400)
+        folder = config.home() / "courses"
+        folder.mkdir(exist_ok=True)
+        path = folder / (doc_id + ".json")
+        if method == "GET":
+            if not path.exists():
+                self._json({"exists": False})
+            else:
+                self._json({"exists": True, "data": json.loads(path.read_text(encoding="utf-8"))})
+        elif method == "PUT":
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self._body()), encoding="utf-8")
+            tmp.replace(path)
+            self._json({"ok": True})
+        elif method == "DELETE":
+            if path.exists():
+                path.unlink()
+            self._json({"ok": True})
+        else:
+            self._send(405, b"Method not allowed", "text/plain")
+
+    def do_GET(self):
+        self._route("GET")
+
+    def do_POST(self):
+        self._route("POST")
+
+    def do_PUT(self):
+        self._route("PUT")
+
+    def do_DELETE(self):
+        self._route("DELETE")
+
+
+def make_server(port: int = 8737) -> ThreadingHTTPServer:
+    """Bind to 127.0.0.1 on `port`, or on any free port if that one is taken."""
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    actual = server.server_address[1]
+    server.token = secrets.token_urlsafe(24)
+    server.hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
+    server.url = f"http://127.0.0.1:{actual}/"
+    return server

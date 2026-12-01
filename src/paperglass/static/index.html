@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235ac8fa'/%3E%3Cstop offset='.55' stop-color='%230071e3'/%3E%3Cstop offset='1' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 16h16l8 8v24H20z' fill='%23fff' fill-opacity='.92'/%3E%3Cpath d='M25 30h14M25 36h14M25 42h9' stroke='%230071e3' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Paperglass</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Shantell+Sans:wght@400;500;700&display=swap">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'local'}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+/* Layout: app shell. Home = upload + library. Build = agent board. Deck = chapter rail + one slide card + nav bar. */
+:root{
+  --bg:#f5f5f7; --surface:#ffffff; --fg:#1d1d1f; --muted:#5a5a60; --line:rgba(0,0,0,.11); --container:rgba(118,118,128,.11); --on-accent:#ffffff; --on-soft:#00366e;
+  --accent:#0071e3; --accent-soft:#dcebff; --train:#b25000; --train-soft:#ffe8cc; --frozen:#6e6e73; --frozen-soft:#ececf0;
+  --bar:#9cc7ff; --good:#1f8a3d; --good-soft:#d9f2df; --bad:#d70015; --bad-soft:#fde0e2;
+  --glass:rgba(255,255,255,.62); --edge:rgba(255,255,255,.8); --shadow:0 12px 40px rgba(20,30,60,.10); --wash1:rgba(0,113,227,.17); --wash2:rgba(175,82,222,.13); --wash3:rgba(255,159,10,.10);
+  --display:"Caveat","Segoe Print","Bradley Hand",cursive; --body:"Shantell Sans","Comic Sans MS","Segoe UI",system-ui,sans-serif; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0f; --surface:#1c1c1e; --fg:#f5f5f7; --muted:#a1a1a6; --line:rgba(255,255,255,.15); --container:rgba(118,118,128,.22); --on-accent:#ffffff; --on-soft:#d6e9ff;
+  --accent:#0a84ff; --accent-soft:#0a3a6e; --train:#ffb340; --train-soft:#4a3208; --frozen:#98989d; --frozen-soft:#2c2c2e;
+  --bar:#3f6fa8; --good:#30d158; --good-soft:#0f3a1e; --bad:#ff6961; --bad-soft:#4a1f1b;
+  --glass:rgba(38,38,44,.58); --edge:rgba(255,255,255,.10); --shadow:0 12px 40px rgba(0,0,0,.45); --wash1:rgba(10,132,255,.24); --wash2:rgba(191,90,242,.18); --wash3:rgba(255,159,10,.09); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0b0b0f; --surface:#1c1c1e; --fg:#f5f5f7; --muted:#a1a1a6; --line:rgba(255,255,255,.15); --container:rgba(118,118,128,.22); --on-accent:#ffffff; --on-soft:#d6e9ff;
+  --accent:#0a84ff; --accent-soft:#0a3a6e; --train:#ffb340; --train-soft:#4a3208; --frozen:#98989d; --frozen-soft:#2c2c2e;
+  --bar:#3f6fa8; --good:#30d158; --good-soft:#0f3a1e; --bad:#ff6961; --bad-soft:#4a1f1b;
+  --glass:rgba(38,38,44,.58); --edge:rgba(255,255,255,.10); --shadow:0 12px 40px rgba(0,0,0,.45); --wash1:rgba(10,132,255,.24); --wash2:rgba(191,90,242,.18); --wash3:rgba(255,159,10,.09); color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2.3rem;font-weight:700} h2{font-size:clamp(2rem,5vw,2.9rem);font-weight:700} h3{font-size:1.5rem;font-weight:700}
+.viz h3{font-size:1.35rem} .drop b,.how b{font-size:1.45rem!important}
+p{margin:0;max-width:70ch}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top .tag{color:var(--muted);font-size:.9rem}
+.eyebrow{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.cols>*{min-width:0}
+.btn{font:inherit;font-size:.9rem;padding:7px 14px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.btn.small{font-size:.82rem;padding:4px 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);flex:1 1 200px;min-width:0}
+select,input[type=text],textarea{font:inherit;font-size:.92rem;padding:7px 9px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+textarea{min-height:120px;resize:vertical}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop b{font-family:var(--display);font-size:1.1rem}
+.note{font-size:.86rem;color:var(--muted);max-width:none}
+.warn{font-size:.88rem;color:var(--bad);max-width:none}
+.agents{display:flex;flex-direction:column;gap:8px}
+.agent{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}
+.agent .dot{width:12px;height:12px;border-radius:50%;background:var(--bar);justify-self:center}
+.agent.running .dot{background:var(--train);animation:pulse 1.1s ease-in-out infinite}
+.agent.done .dot{background:var(--good)} .agent.failed .dot{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.agent.running .dot{animation:none}}
+.agent b{font-weight:600} .agent small{color:var(--muted);display:block}
+.agent .st{font-family:var(--mono);font-size:.78rem;color:var(--muted);text-align:right}
+.lib{display:flex;flex-direction:column;gap:8px}
+.lib .item{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.lib .item span{min-width:0;overflow-wrap:anywhere}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.how div{border-top:2px solid var(--accent);padding-top:8px;font-size:.9rem}
+.how b{display:block;font-family:var(--display)}
+/* deck */
+.deck{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+.rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);max-height:86vh;overflow-y:auto}
+.rail button{font:inherit;font-size:.86rem;text-align:left;padding:7px 10px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--fg);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.rail button small{color:var(--muted);white-space:nowrap}
+.rail button[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+@media (max-width:820px){ .deck{grid-template-columns:minmax(0,1fr)} .rail{position:static;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px} .rail button{white-space:nowrap;flex:none} }
+.slide{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3.5vw,34px);display:flex;flex-direction:column;gap:16px;min-width:0;min-height:320px}
+.slide p{font-size:1.04rem}
+.eqn{background:var(--frozen-soft);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.eqn .tex{overflow-x:auto;font-size:1.1rem}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.9rem;align-items:baseline}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%;margin:.2em 0!important}
+.inpaper{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.95rem}
+.inpaper b{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block}
+.viz{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.viz canvas{width:100%;display:block;border-radius:6px;background:var(--surface)}
+.viz .ctrl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:.86rem}
+.viz .ctrl label{display:flex;gap:8px;align-items:center}
+.viz input[type=range]{width:150px;max-width:100%}
+.viz .val{font-family:var(--mono);font-size:.82rem;min-width:3.5em}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.84rem;color:var(--muted)}
+.keys i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.try{font-size:.9rem;color:var(--train);max-width:none}
+.scroll{overflow-x:auto}
+svg.dg{display:block;height:auto}
+svg.dg rect{fill:var(--surface);stroke:var(--frozen);stroke-width:1.5;cursor:pointer}
+svg.dg rect.train{fill:var(--train-soft);stroke:var(--train)} svg.dg rect.out{fill:var(--accent-soft);stroke:var(--accent)} svg.dg rect.data{stroke-dasharray:5 4}
+svg.dg rect.sel{stroke-width:3}
+svg.dg text{fill:var(--fg);font-family:var(--body);font-size:12.5px;pointer-events:none}
+svg.dg text.b{font-weight:600} svg.dg text.s{fill:var(--muted);font-size:11px} svg.dg text.e{fill:var(--muted);font-size:10.5px}
+svg.dg line{stroke:var(--muted);stroke-width:1.5} svg.dg marker path{fill:var(--muted)}
+.step{display:flex;flex-direction:column;gap:4px;border-left:2px solid var(--accent);padding-left:12px}
+.check{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.check .opt{font:inherit;text-align:left;padding:8px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.check .opt.right{background:var(--good-soft);border-color:var(--good)} .check .opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
+.tools{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.ask{display:flex;flex-direction:column;gap:8px}
+.ask .a{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:.95rem;white-space:pre-wrap}
+.ask .q{font-weight:600;font-size:.92rem}
+.nav{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.prog{flex:1 1 120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.count{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+
+/* app look: tonal surfaces, pill controls, large radii */
+.top{background:var(--surface);border-radius:28px;padding:12px 20px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-family:var(--display);font-size:1.9rem;font-weight:700;flex:none}
+.panel{border:none;border-radius:24px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.slide{border:none;border-radius:28px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.btn{border-radius:999px;padding:8px 18px;border-color:transparent;background:var(--accent-soft);color:var(--on-soft);font-weight:500}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.small{padding:5px 14px}
+.btn:hover:not(:disabled){filter:brightness(.96)}
+select,input[type=text],textarea{border-radius:12px;background:var(--container);border-color:transparent}
+select.btn{background:var(--surface);color:var(--fg)}
+.rail{gap:2px}
+.rail button{border-radius:999px;padding:9px 16px}
+.rail button[aria-current="true"]{background:var(--accent-soft);border-color:transparent;color:var(--on-soft);font-weight:600}
+.rail button[aria-current="true"] small{color:var(--on-soft)}
+.viz{border:none;border-radius:20px;background:var(--container)} .viz canvas{border-radius:14px}
+.eqn,.inpaper{border-radius:16px} .inpaper{color:var(--on-soft)} .inpaper b{color:var(--on-soft)}
+.check{border:none;border-radius:20px;background:var(--container)} .check .opt{border-radius:999px;background:var(--surface);border-color:transparent;padding:9px 16px}
+.agent,.lib .item{border:none;border-radius:16px;background:var(--container)}
+.drop{border-radius:24px;background:var(--container);border-color:var(--bar)}
+.how div{border-top:none;background:var(--container);border-radius:16px;padding:12px 14px}
+.prog{height:8px;border-radius:4px}
+.ask .a{border-radius:16px;background:var(--container)}
+.tools{border-top-color:var(--line)}
+
+/* voice bar */
+.voice{display:flex;flex-direction:column;gap:10px;background:var(--container);border-radius:24px;padding:14px 16px}
+.voice .row{align-items:center;gap:12px;flex-wrap:wrap}
+.voice select{max-width:230px}
+.orb{width:54px;height:54px;flex:none;border-radius:50%;border:1px solid #0a3a9a;color:#fff;cursor:pointer;display:grid;place-items:center;padding:0;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#9cc4ff 0%,#3d86f5 42%,#0b57d0 52%,#083a96 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -8px 12px rgba(0,18,80,.5),0 5px 12px rgba(11,60,160,.4),0 0 0 3px rgba(168,199,250,.4);transition:transform .12s,filter .12s}
+.orb::before{content:"";position:absolute;left:8%;right:8%;top:4%;height:46%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.08));pointer-events:none}
+.orb::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-120%);transition:transform .55s;pointer-events:none}
+.orb:hover::after{transform:translateX(120%)}
+.orb svg{position:relative;filter:drop-shadow(0 1px 1px rgba(0,20,80,.75))}
+.orb:hover{filter:brightness(1.1)} .orb:active{transform:translateY(1px) scale(.97)}
+.orb:disabled{opacity:.45;cursor:default;filter:saturate(.5)}
+.orb:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.orb[aria-pressed="true"]{background:linear-gradient(180deg,#d5dce8 0%,#8a96ac 45%,#59647b 55%,#343d50 100%);border-color:#343d50}
+.orb.rec svg path{fill:#ff6257} .orb.rec.live{animation:recpulse 1.1s infinite}
+@keyframes recpulse{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -8px 12px rgba(0,18,80,.5),0 0 0 8px rgba(217,48,37,.4)}}
+@media (prefers-reduced-motion:reduce){.orb.rec.live{animation:none}.orb::after{display:none}}
+.captions{display:flex;flex-direction:column;gap:4px} .captions p{margin:0;color:var(--muted);opacity:.65}
+.captions p.now{color:var(--fg);opacity:1;font-weight:700;border-left:4px solid var(--accent);padding-left:10px}
+
+/* glass theme: neutral canvas, one blue accent, frosted panels over a soft colour wash */
+body{min-height:100vh;background:radial-gradient(58% 46% at 10% 0%,var(--wash1),transparent 72%),radial-gradient(48% 42% at 96% 8%,var(--wash2),transparent 72%),radial-gradient(60% 55% at 50% 108%,var(--wash3),transparent 72%),var(--bg);background-attachment:fixed}
+.top,.panel,.slide,.nav{background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);border:1px solid var(--edge);box-shadow:var(--shadow)}
+.top{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:5;border-radius:22px;padding:10px 18px}
+.rail{top:calc(env(safe-area-inset-top,0px) + 96px);max-height:76vh}
+.nav{border-radius:999px;padding:8px 14px}
+.logo{border-radius:12px;background:linear-gradient(160deg,#5ac8fa,#0071e3 55%,#5e5ce6);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(0,113,227,.35)}
+.btn{background:var(--container);color:var(--fg)} .btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn:hover:not(:disabled){filter:none;background:var(--line)} .btn.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.08)}
+.rail button[aria-current="true"]{background:var(--accent);color:var(--on-accent)} .rail button[aria-current="true"] small{color:var(--on-accent)}
+.viz,.check,.agent,.lib .item,.how div,.voice,.ask .a,.eqn{background:var(--container)}
+.drop{background:transparent;border:1.5px dashed var(--bar)}
+.prog{background:var(--container)}
+</style>
+<style>
+html,body{margin:0}
+[hidden]{display:none!important}
+dialog.pg{overflow-y:auto}
+input[type=password]{font:inherit;font-size:.92rem;padding:7px 9px;border-radius:12px;border:1px solid transparent;background:var(--container);color:var(--fg);width:100%}
+dialog.pg{border:1px solid var(--edge);border-radius:26px;padding:24px;width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--glass);color:var(--fg);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:0 30px 80px rgba(0,0,0,.3);font-family:var(--body)}
+dialog.pg::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+dialog.pg form{display:flex;flex-direction:column;gap:12px}
+dialog.pg label.f{flex:none}
+</style>
+<script>
+/* Paperglass host layer: connects the page to the local Paperglass server (model, storage, voice, settings). */
+(function(){
+  "use strict";
+  var TOKEN="__PG_TOKEN__";
+  function api(path,opt){ opt=opt||{}; var h={"X-PG-Token":TOKEN}; if(opt.body) h["Content-Type"]="application/json"; opt.headers=h; return fetch(path,opt); }
+  function fail(r){ return r.json().then(function(j){ return j; },function(){ return {}; }).then(function(j){ throw {code:j.code||"local",message:j.message||("The local server answered "+r.status+"."),text:j.text}; }); }
+  function down(e){ throw {code:e&&e.name==="AbortError"?"cancelled":"local",message:"Paperglass is not running any more. Start it again with the paperglass command."}; }
+  var ready=api("/api/state").then(function(r){ return r.ok?r.json():{}; })["catch"](function(){ return {}; });
+
+  function call(input,opts,json){ opts=opts||{};
+    return api("/api/sample",{method:"POST",body:JSON.stringify({input:input,json:!!json,tier:opts.modelTier||"default"}),signal:opts.signal})
+      .then(function(r){ return r.ok?r.json():fail(r); },down)
+      .then(function(j){ if(opts.onText){ try{ opts.onText({text:j.text||"",delta:j.text||""}); }catch(e){} } return json?j.value:{text:j.text||"",truncated:false}; }); }
+  var sample=function(input,opts){ return call(input,opts,false); };
+  sample.json=function(input,opts){ return call(input,opts,true); };
+
+  var db={collection:function(){ return {doc:function(id){ var u="/api/store/"+encodeURIComponent(id); return {
+    get:function(){ return api(u).then(function(r){ return r.ok?r.json():fail(r); },down).then(function(j){ return {exists:!!j.exists,data:function(){ return j.data; }}; }); },
+    set:function(v){ return api(u,{method:"PUT",body:JSON.stringify(v)}).then(function(r){ if(!r.ok) return fail(r); },down); },
+    "delete":function(){ return api(u,{method:"DELETE"}).then(function(r){ if(!r.ok) return fail(r); },down); } }; } }; }};
+  var user={id:function(){ return Promise.resolve("local"); }};
+  var downloads={save:function(req){ return new Promise(function(resolve,reject){ try{
+      var blob=req.data instanceof Blob?req.data:new Blob([req.data]), a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=String(req.filename||"paperglass-file");
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },60000); resolve({status:"saved"}); }catch(e){ reject({code:"unavailable",message:String(e)}); } }); }};
+  var voice={list:function(){ return api("/api/voices").then(function(r){ return r.ok?r.json():[]; },function(){ return []; }); },
+    speak:function(text,id){ return api("/api/tts",{method:"POST",body:JSON.stringify({text:text,voice:id})}).then(function(r){ return r.ok?r.arrayBuffer():fail(r); },down); }};
+
+  window.claude={use:function(name){ return ready.then(function(st){
+    return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
+
+  /* ---- settings sheet ---- */
+  function el(tag,props,kids){ var e=document.createElement(tag),k; for(k in (props||{})){ if(k==="text") e.textContent=props[k]; else e.setAttribute(k,props[k]); } (kids||[]).forEach(function(c){ if(c) e.appendChild(c); }); return e; }
+  function field(label,input){ return el("label",{"class":"f"},[document.createTextNode(label),input]); }
+  function openSettings(first){ api("/api/config").then(function(r){ return r.json(); }).then(function(c){
+    var dlg=el("dialog",{"class":"pg"}), prov=el("select"), key=el("input",{type:"password",autocomplete:"off"}), base=el("input",{type:"text",placeholder:"https://api.openai.com/v1"}),
+      model=el("input",{type:"text"}), vkey=el("input",{type:"password",autocomplete:"off"}), vname=el("input",{type:"text",placeholder:"Rowan"}), hint=el("p",{"class":"note"}), msg=el("p",{"class":"warn"}),
+      save=el("button",{"class":"btn primary",type:"submit",text:"Save"}), cancel=el("button",{"class":"btn",type:"button",text:first?"Later":"Cancel"}), baseRow=field("Server address",base);
+    prov.appendChild(el("option",{value:"claude",text:"Claude (Anthropic)"})); prov.appendChild(el("option",{value:"openai",text:"OpenAI-compatible: OpenAI, Ollama, LM Studio, OpenRouter"}));
+    prov.value=c.provider==="openai"?"openai":"claude"; base.value=c.base_url||""; model.value=c.model||""; vname.value=c.voice||"Rowan";
+    key.placeholder=c.has_key?"saved (leave empty to keep it)":"paste your API key"; vkey.placeholder=c.has_voice_key?"saved (leave empty to keep it)":"optional: ElevenLabs API key";
+    var sync=function(){ var cl=prov.value==="claude"; baseRow.hidden=cl; model.placeholder=cl?"claude-opus-5-5 (default)":"model name, for example the one your server lists";
+      hint.textContent=cl?(c.claude_sdk?"Leave the key empty if ANTHROPIC_API_KEY is already set on this computer.":"Claude needs one extra install first:  pip install \"paperglass[claude]\"  then start Paperglass again."):"For a local server such as Ollama, use http://localhost:11434/v1 and leave the key empty."; };
+    prov.addEventListener("change",sync); sync();
+    var form=el("form",{method:"dialog"},[el("h3",{text:first?"Welcome. Choose the model that writes your courses":"Settings"}),
+      field("Model provider",prov), field("API key",key), baseRow, field("Model",model), hint,
+      el("h3",{text:"Voice"}), field("ElevenLabs API key",vkey), field("Voice name",vname),
+      el("p",{"class":"note",text:"Without a voice key, narration uses the voices built into your browser. Keys are saved in "+c.home+" on this computer and sent only to the provider you chose."}),
+      msg, el("div",{"class":"row"},[save,cancel])]);
+    dlg.appendChild(form); document.body.appendChild(dlg);
+    cancel.addEventListener("click",function(){ dlg.close(); dlg.remove(); });
+    form.addEventListener("submit",function(ev){ ev.preventDefault(); save.disabled=true;
+      api("/api/config",{method:"POST",body:JSON.stringify({provider:prov.value,api_key:key.value,base_url:prov.value==="openai"?base.value:"",model:model.value,voice_key:vkey.value,voice:vname.value})})
+        .then(function(r){ if(!r.ok) throw 0; location.reload(); })["catch"](function(){ save.disabled=false; msg.textContent="Could not save. Is Paperglass still running?"; }); });
+    dlg.showModal(); })["catch"](function(){}); }
+  document.addEventListener("DOMContentLoaded",function(){ var row=document.querySelector(".top .row"); if(row){ var b=el("button",{"class":"btn",type:"button",text:"Settings"}); b.addEventListener("click",function(){ openSettings(false); }); row.appendChild(b); }
+    /* paperglass --example style deep link: #example or #example-4 opens the built-in deck (at slide 4) */
+    var m=/^#example(?:-(\d+))?$/.exec(location.hash);
+    if(m){ var ex=document.getElementById("openExample"); if(ex){ ex.click(); for(var i=1;i<+(m[1]||1);i++){ var nx=document.getElementById("next"); if(nx) nx.click(); } } return; }
+    ready.then(function(st){ if(!st.has_llm) openSettings(true); }); });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">P</span><div><h1>Paperglass</h1><span class="tag">Upload a paper. Agents turn it into an interactive course.</span></div></div>
+    <div class="row"><button class="btn" id="installBtn" hidden>Install as app</button><button class="btn" id="goHome" hidden>All courses</button></div>
+  </div>
+
+  <!-- HOME -->
+  <section id="home" class="stack">
+    <div class="cols">
+      <div class="panel">
+        <h3>1. Give it a paper</h3>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a PDF or text file">
+          <b>Drop a PDF here, or click to choose</b>
+          <span class="note" id="fileNote">PDF, .txt or .md. The file is read in your browser.</span>
+        </div>
+        <input type="file" id="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+        <button class="btn small" id="pasteToggle" style="align-self:flex-start">Or paste the text instead</button>
+        <textarea id="paste" hidden placeholder="Paste the paper's text here"></textarea>
+        <h3>2. Tell it who you are</h3>
+        <div class="row">
+          <label class="f">Starting level
+            <select id="level">
+              <option value="new to machine learning; explain every prerequisite from school-level maths">New to the field</option>
+              <option value="knows basic machine learning (neural networks, gradient descent, probability) but not this subfield" selected>Know ML basics</option>
+              <option value="a researcher in a neighbouring field; skip general ML and focus on what is specific to this subfield">Researcher in a nearby field</option>
+            </select></label>
+          <label class="f">Depth
+            <select id="tier">
+              <option value="default" selected>Standard</option>
+              <option value="complex">Deep (slower, costs more)</option>
+            </select></label>
+        </div>
+        <label class="f">Things you already know well (optional, they will be skipped)
+          <input type="text" id="known" placeholder="e.g. PPO, diffusion models, transformers"></label>
+        <div class="row"><button class="btn primary" id="buildBtn" disabled>Build my course</button><span class="note" id="buildNote">Choose a paper first.</span></div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <h3>What happens when you press Build</h3>
+          <div class="how">
+            <div><b>Reader</b>Reads the whole paper and maps it: the claim, the method steps, the equations, the numbers, and the concepts you need first.</div>
+            <div><b>Teachers</b>Several run side by side. Each takes a few concepts and writes slides with an equation and a figure you can move.</div>
+            <div><b>Guide</b>Walks through the paper itself, step by step, using only numbers that are in the text.</div>
+            <div><b>Skeptic</b>Lists what to doubt, writes a self-test and suggests what to read next.</div>
+          </div>
+          <p class="note">Every figure is checked by the page after it is written. Figures that fail go back to a repair agent once. A build makes about 6 to 14 requests to the model you chose in Settings and usually takes a few minutes.</p>
+        </div>
+        <div class="panel">
+          <h3>Your courses</h3>
+          <div class="lib" id="lib"><p class="note">No saved courses yet. Courses you build appear here.</p></div>
+          <div class="row"><button class="btn" id="openExample">Open the example deck</button><span class="note">A short hand-written deck that shows every kind of interactive figure.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILD -->
+  <section id="build" class="stack" hidden>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h3 id="buildTitle">Building your course</h3>
+        <div class="row"><button class="btn small" id="stopBtn">Stop</button><button class="btn small" id="retryBtn" hidden>Retry what failed</button><button class="btn small primary" id="openPartial" hidden>Open what is ready</button></div></div>
+      <div class="agents" id="agents"></div>
+      <p class="note" id="buildMsg">Agents show "thinking" for up to a minute before they start writing.</p>
+    </div>
+  </section>
+
+  <!-- DECK -->
+  <section id="deck" class="stack" hidden>
+    <div class="deck">
+      <nav class="rail" id="rail" aria-label="Chapters"></nav>
+      <div class="stack">
+        <div class="nav">
+          <button class="btn" id="prev">← Back</button>
+          <div class="prog" aria-hidden="true"><i id="progBar" style="width:0%"></i></div>
+          <span class="count" id="count"></span>
+          <button class="btn primary" id="next">Next →</button>
+        </div>
+        <article class="slide" id="slide"></article>
+        <p class="note">Arrow keys move between slides. Figures labelled "generated" were designed by an agent from the paper's text; check surprising numbers against the paper.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ============ small helpers ============ */
+var $ = function(id){ return document.getElementById(id); };
+function el(tag, props, kids){ var e=document.createElement(tag), k;
+  if(props) for(k in props){ if(k==="text") e.textContent=props[k]; else if(k==="cls") e.className=props[k]; else if(k==="on"){ for(var ev in props.on) e.addEventListener(ev,props.on[ev]); } else e.setAttribute(k,props[k]); }
+  (kids||[]).forEach(function(c){ if(c) e.appendChild(c); }); return e; }
+var cssv = function(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
+var str = function(v,max){ return (typeof v==="string"?v:(v==null?"":String(v))).slice(0,max||4000); };
+var num = function(v,d){ v=Number(v); return isFinite(v)?v:d; };
+function fixTex(s, isLatex){ s=str(s,6000).replace(/\f/g,"\\f").replace(/\x08/g,"\\b").replace(/\t/g,"\\t").replace(/\r/g,"\\r").replace(/\v/g,"\\v");
+  if(isLatex) s=s.replace(/\n(?=[a-zA-Z])/g,"\\n"); return s; }
+function typeset(node){ try{ if(window.MathJax&&MathJax.typesetPromise) MathJax.typesetPromise([node]).catch(function(){}); }catch(e){} }
+function fmt(v){ if(!isFinite(v)) return "–"; var a=Math.abs(v); if(a!==0&&(a>=10000||a<0.01)) return v.toExponential(1); return String(+v.toFixed(a>=100?0:2)); }
+var lsGet=function(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+var lsSet=function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+
+/* ============ safe expression language for figures ============ */
+var FN={sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,exp:Math.exp,log:Math.log,ln:Math.log,sqrt:Math.sqrt,abs:Math.abs,tanh:Math.tanh,floor:Math.floor,ceil:Math.ceil,round:Math.round,sign:Math.sign,
+  min:Math.min,max:Math.max,pow:Math.pow,
+  sigmoid:function(x){ return 1/(1+Math.exp(-x)); }, relu:function(x){ return Math.max(0,x); }, softplus:function(x){ return Math.log(1+Math.exp(x)); },
+  clip:function(x,a,b){ return Math.min(b,Math.max(a,x)); }, step:function(x){ return x>0?1:0; },
+  gauss:function(x,m,s){ return Math.exp(-((x-m)*(x-m))/(2*s*s))/(Math.abs(s)*2.5066282746); },
+  mod:function(a,b){ return ((a%b)+b)%b; } };
+FN["if"]=function(c,a,b){ return c?a:b; };
+FN.fract=function(v){ return v-Math.floor(v); };
+FN.rnd=function(i,seed){ var v=Math.sin((i||0)*127.1+(seed||0)*311.7+1.3)*43758.5453; return v-Math.floor(v); };
+FN.randn=function(i,seed){ var a=FN.rnd(i,(seed||0)*2+11), b=FN.rnd(i,(seed||0)*2+12); return Math.sqrt(-2*Math.log(a+1e-9))*Math.cos(6.283185307*b); };
+FN.lerp=function(a,b,k){ return a+(b-a)*k; };
+FN.smooth=function(k){ k=Math.min(1,Math.max(0,k)); return k*k*(3-2*k); };
+FN.hypot=function(a,b){ return Math.sqrt(a*a+b*b); };
+FN.atan2=Math.atan2;
+var CONST={pi:Math.PI,e:Math.E};
+var has=function(o,k){ return Object.prototype.hasOwnProperty.call(o,k); };
+function compileExpr(src){
+  src=str(src,300); var T=[], re=/\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|([A-Za-z_]\w*)|(<=|>=|==|!=|[-+*\/^(),<>]))/y, m, i=0;
+  re.lastIndex=0;
+  while(re.lastIndex<src.length){ var at=re.lastIndex; m=re.exec(src);
+    if(!m){ if(/^\s*$/.test(src.slice(at))) break; throw new Error("bad character in expression"); }
+    T.push(m[1]!==undefined?{n:+m[1]}:(m[2]!==undefined?{id:m[2]}:{op:m[3]})); }
+  if(!T.length) throw new Error("empty expression");
+  var peek=function(){ return T[i]||{}; }, eat=function(op){ if(peek().op===op){ i++; return true; } return false; };
+  function cmp(){ var a=add(); for(;;){ var o=peek().op;
+    if(o==="<"||o===">"||o==="<="||o===">="||o==="=="||o==="!="){ i++; a=mk(o,a,add()); } else return a; } }
+  function mk(o,l,r){ return function(s){ var x=l(s),y=r(s); return (o==="<"?x<y:o===">"?x>y:o==="<="?x<=y:o===">="?x>=y:o==="=="?x===y:x!==y)?1:0; }; }
+  function bin(o,l,r){ return o==="+"?function(s){ return l(s)+r(s); }:o==="-"?function(s){ return l(s)-r(s); }:o==="*"?function(s){ return l(s)*r(s); }:function(s){ return l(s)/r(s); }; }
+  function add(){ var a=mul(); for(;;){ if(eat("+")) a=bin("+",a,mul()); else if(eat("-")) a=bin("-",a,mul()); else return a; } }
+  function mul(){ var a=un(); for(;;){ if(eat("*")) a=bin("*",a,un()); else if(eat("/")) a=bin("/",a,un()); else return a; } }
+  function un(){ if(eat("-")){ var r=un(); return function(s){ return -r(s); }; } if(eat("+")) return un(); return pw(); }
+  function pw(){ var b=prim(); if(eat("^")){ var e=un(); return function(s){ return Math.pow(b(s),e(s)); }; } return b; }
+  function prim(){ var t=T[i++]; if(!t) throw new Error("unexpected end of expression");
+    if(t.n!==undefined) return function(){ return t.n; };
+    if(t.op==="("){ var a=cmp(); if(!eat(")")) throw new Error("missing )"); return a; }
+    if(t.id!==undefined){
+      if(peek().op==="("){ i++; var args=[]; if(!eat(")")){ do{ args.push(cmp()); }while(eat(",")); if(!eat(")")) throw new Error("missing )"); }
+        if(!has(FN,t.id)) throw new Error("unknown function "+t.id); var f=FN[t.id];
+        return function(s){ return f.apply(null,args.map(function(a){ return a(s); })); }; }
+      if(has(CONST,t.id)) return function(){ return CONST[t.id]; };
+      var k=t.id; return function(s){ var v=has(s,k)?s[k]:NaN; return typeof v==="number"?v:NaN; }; }
+    throw new Error("unexpected symbol in expression"); }
+  var out=cmp(); if(i<T.length) throw new Error("unexpected text after expression"); return out; }
+
+/* ============ canvas plumbing ============ */
+var VZ=[];
+function paint(o){ var c=o.c; if(!c.isConnected) return; var w=c.clientWidth||600, h=Math.max(170,Math.round(w*o.aspect)), d=window.devicePixelRatio||1;
+  c.width=Math.round(w*d); c.height=Math.round(h*d); c.style.height=h+"px";
+  var g=c.getContext("2d"); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h); g.font="12px 'Shantell Sans', system-ui, sans-serif"; g.lineJoin="round"; g.lineCap="round";
+  try{ o.draw(g,w,h); }catch(e){ g.fillStyle=cssv("--muted"); g.fillText("This figure could not be drawn.",12,24); } }
+function canvasViz(canvas, aspect, draw){ var o={c:canvas,aspect:aspect,draw:draw}; VZ.push(o); paint(o);
+  return { repaint:function(){ paint(o); }, destroy:function(){ var k=VZ.indexOf(o); if(k>=0) VZ.splice(k,1); } }; }
+var repaintAll=function(){ VZ.forEach(paint); };
+window.addEventListener("resize", repaintAll);
+try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(repaintAll); }catch(e){}
+try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaintAll); }catch(e){}
+new MutationObserver(repaintAll).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+var SERIES=["--accent","--train","--good","--frozen"];
+var reduceMotion=false; try{ reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+
+/* params -> sliders; returns scope object */
+function paramUI(spec, host, onChange){ var scope={}, ps=Array.isArray(spec.params)?spec.params.slice(0,4):[];
+  if(!ps.length) return scope; var row=el("div",{cls:"ctrl"});
+  ps.forEach(function(p){ if(!p||!/^[A-Za-z_]\w*$/.test(str(p.name,30))) return; var mn=num(p.min,0), mx=num(p.max,1); if(mx<=mn) mx=mn+1;
+    var v=Math.min(mx,Math.max(mn,num(p.value,(mn+mx)/2))), st=num(p.step,0); if(!(st>0)) st=(mx-mn)/100;
+    scope[p.name]=v; var out=el("span",{cls:"val",text:fmt(v)});
+    var r=el("input",{type:"range",min:mn,max:mx,step:st,value:v,"aria-label":str(p.label||p.name,80)});
+    r.addEventListener("input",function(){ scope[p.name]=+r.value; out.textContent=fmt(+r.value); onChange(); });
+    (host._params=host._params||{})[p.name]=function(x){ x=Math.min(mx,Math.max(mn,+x)); if(!isFinite(x)) return; scope[p.name]=x; r.value=x; out.textContent=fmt(x); onChange(); };
+    row.appendChild(el("label",null,[el("span",{text:str(p.label||p.name,60)}),r,out])); });
+  host.appendChild(row); return scope; }
+function keys(host, labels){ var k=el("div",{cls:"keys"}); labels.forEach(function(l,i){ var sw=el("i"); sw.style.background="var("+SERIES[i%4]+")"; k.appendChild(el("span",null,[sw,document.createTextNode(str(l,60))])); }); host.appendChild(k); }
+
+/* ---- function plot ---- */
+function vizFunction(spec, host){ var curves=(Array.isArray(spec.curves)?spec.curves:[]).slice(0,4).map(function(c){ return {label:str(c&&c.label,60), f:compileExpr(c&&c.expr)}; });
+  if(!curves.length) throw new Error("no curves");
+  var xs=spec.x||{}, x0=num(xs.min,0), x1=num(xs.max,1); if(x1<=x0) x1=x0+1; var ys=spec.y||{}, cv=el("canvas"), h=null;
+  host.appendChild(cv); var scope=paramUI(spec,host,function(){ h.repaint(); }); keys(host,curves.map(function(c){ return c.label; }));
+  h=canvasViz(cv,.5,function(g,w,hh){ var L=46,R=12,T=18,B=34,N=240,vals=[],lo=Infinity,hi=-Infinity,i,k,s={};
+    for(k in scope) s[k]=scope[k];
+    curves.forEach(function(c){ var a=[]; for(i=0;i<=N;i++){ s.x=x0+(x1-x0)*i/N; var v=c.f(s); a.push(v); if(isFinite(v)){ lo=Math.min(lo,v); hi=Math.max(hi,v); } } vals.push(a); });
+    if(isFinite(num(ys.min,NaN))) lo=num(ys.min,lo); if(isFinite(num(ys.max,NaN))) hi=num(ys.max,hi);
+    if(!isFinite(lo)||!isFinite(hi)){ lo=0; hi=1; } if(hi-lo<1e-9){ hi+=1; lo-=1; }
+    if(!isFinite(num(ys.min,NaN))&&!isFinite(num(ys.max,NaN))){ var pad=(hi-lo)*.08; lo-=pad; hi+=pad; }
+    var X=function(x){ return L+(w-L-R)*(x-x0)/(x1-x0); }, Y=function(v){ return T+(hh-T-B)*(hi-v)/(hi-lo); };
+    g.strokeStyle=cssv("--line"); g.lineWidth=1; g.beginPath(); g.moveTo(L,T); g.lineTo(L,hh-B); g.lineTo(w-R,hh-B);
+    if(lo<0&&hi>0){ g.moveTo(L,Y(0)); g.lineTo(w-R,Y(0)); } if(x0<0&&x1>0){ g.moveTo(X(0),T); g.lineTo(X(0),hh-B); } g.stroke();
+    g.save(); g.beginPath(); g.rect(L,T-2,w-L-R,hh-T-B+4); g.clip();
+    vals.forEach(function(a,ci){ g.strokeStyle=cssv(SERIES[ci%4]); g.lineWidth=2.5; g.beginPath(); var pen=false;
+      for(i=0;i<=N;i++){ var v=a[i]; if(!isFinite(v)){ pen=false; continue; } var px=L+(w-L-R)*i/N, py=Y(Math.max(lo-(hi-lo),Math.min(hi+(hi-lo),v))); if(pen) g.lineTo(px,py); else { g.moveTo(px,py); pen=true; } } g.stroke(); });
+    g.restore(); g.fillStyle=cssv("--muted"); g.textAlign="right"; g.fillText(fmt(hi),L-6,T+8); g.fillText(fmt(lo),L-6,hh-B);
+    g.textAlign="left"; g.fillText(fmt(x0),L,hh-B+15); g.textAlign="right"; g.fillText(fmt(x1),w-R,hh-B+15);
+    g.textAlign="center"; g.fillText(str(xs.label,60),(L+w-R)/2,hh-6); g.textAlign="left"; g.fillText(str(ys.label,60),L+6,T+8); });
+  return h; }
+
+/* ---- bars ---- */
+function vizBars(spec, host){ var labels=(Array.isArray(spec.labels)?spec.labels:[]).slice(0,16).map(function(l){ return str(l,24); }), n=labels.length; if(n<1) throw new Error("no labels");
+  var series=(Array.isArray(spec.series)?spec.series:[]).slice(0,3).map(function(s){ s=s||{}; return {label:str(s.label,60), vals:Array.isArray(s.values)?s.values.map(function(v){ return num(v,0); }):null, f:Array.isArray(s.values)?null:compileExpr(s.expr)}; });
+  if(!series.length) throw new Error("no series"); var cv=el("canvas"), h=null; host.appendChild(cv);
+  var scope=paramUI(spec,host,function(){ h.repaint(); }); keys(host,series.map(function(s){ return s.label; }));
+  h=canvasViz(cv,.45,function(g,w,hh){ var L=44,R=10,T=14,B=30,lo=0,hi=-Infinity,s={},k,i; for(k in scope) s[k]=scope[k]; s.n=n;
+    var data=series.map(function(se){ var a=[]; for(i=0;i<n;i++){ s.i=i; var v=se.vals?num(se.vals[i],0):se.f(s); if(!isFinite(v)) v=0; a.push(v); lo=Math.min(lo,v); hi=Math.max(hi,v); } return a; });
+    if(hi<=lo) hi=lo+1; hi+=(hi-lo)*.06; var Y=function(v){ return T+(hh-T-B)*(hi-v)/(hi-lo); }, gw=(w-L-R)/n, bw=gw*.8/series.length;
+    data.forEach(function(a,si){ g.fillStyle=cssv(SERIES[si%4]); for(i=0;i<n;i++){ var y=Y(a[i]), y0=Y(0); g.fillRect(L+i*gw+gw*.1+si*bw+1,Math.min(y,y0),Math.max(1,bw-2),Math.max(1,Math.abs(y0-y))); } });
+    g.strokeStyle=cssv("--line"); g.lineWidth=1; g.beginPath(); g.moveTo(L,Y(0)); g.lineTo(w-R,Y(0)); g.stroke();
+    g.fillStyle=cssv("--muted"); g.textAlign="right"; g.fillText(fmt(hi),L-6,T+8); g.fillText(fmt(lo),L-6,Y(lo));
+    g.textAlign="center"; g.font="11px 'Shantell Sans', system-ui, sans-serif"; var maxc=Math.max(2,Math.floor(gw/6.5));
+    for(i=0;i<n;i++) g.fillText(labels[i].length>maxc?labels[i].slice(0,maxc-1)+"…":labels[i],L+i*gw+gw/2,hh-10); });
+  return h; }
+
+/* ---- vector field with particles ---- */
+function vizField(spec, host){ var fu=compileExpr(spec.u), fv=compileExpr(spec.v), xs=spec.x||{}, ys=spec.y||{}, x0=num(xs.min,-1), x1=num(xs.max,1), y0=num(ys.min,-1), y1=num(ys.max,1);
+  if(x1<=x0) x1=x0+1; if(y1<=y0) y1=y0+1; var cv=el("canvas"), h=null, raf=0, running=!reduceMotion, parts=[], i;
+  host.appendChild(cv); var scope=paramUI(spec,host,function(){ h.repaint(); });
+  var btn=el("button",{cls:"btn small",text:running?"Pause":"Play"}); host.appendChild(el("div",{cls:"ctrl"},[btn]));
+  var seed=function(){ return {x:x0+Math.random()*(x1-x0), y:y0+Math.random()*(y1-y0), age:Math.random()*80}; };
+  for(i=0;i<140;i++) parts.push(seed());
+  var vel=function(x,y){ var s={},k; for(k in scope) s[k]=scope[k]; s.x=x; s.y=y; var u=fu(s), v=fv(s); return [isFinite(u)?u:0, isFinite(v)?v:0]; };
+  h=canvasViz(cv,.6,function(g,w,hh){ var X=function(x){ return w*(x-x0)/(x1-x0); }, Y=function(y){ return hh*(y1-y)/(y1-y0); }, gx=16, gy=10, mx=1e-9, a, b, v, grid=[];
+    for(a=0;a<gx;a++) for(b=0;b<gy;b++){ var px=x0+(x1-x0)*(a+.5)/gx, py=y0+(y1-y0)*(b+.5)/gy; v=vel(px,py); mx=Math.max(mx,Math.hypot(v[0],v[1])); grid.push([px,py,v]); }
+    g.strokeStyle=cssv("--bar"); g.lineWidth=1.2; var len=Math.min(w/gx,hh/gy)*.42;
+    grid.forEach(function(q){ var m=Math.hypot(q[2][0],q[2][1]); if(m<1e-12) return; var sc=len*(.35+.65*m/mx)/m, ax=X(q[0]), ay=Y(q[1]), dx=q[2][0]*sc, dy=-q[2][1]*sc;
+      g.beginPath(); g.moveTo(ax-dx/2,ay-dy/2); g.lineTo(ax+dx/2,ay+dy/2); g.stroke(); g.beginPath(); g.arc(ax+dx/2,ay+dy/2,1.8,0,6.3); g.fillStyle=cssv("--bar"); g.fill(); });
+    if(x0<0&&x1>0||y0<0&&y1>0){ g.strokeStyle=cssv("--line"); g.beginPath(); if(x0<0&&x1>0){ g.moveTo(X(0),0); g.lineTo(X(0),hh); } if(y0<0&&y1>0){ g.moveTo(0,Y(0)); g.lineTo(w,Y(0)); } g.stroke(); }
+    var dt=.012*Math.max(x1-x0,y1-y0)/mx; g.fillStyle=cssv("--accent");
+    parts.forEach(function(p,pi){ if(running){ v=vel(p.x,p.y); p.x+=v[0]*dt; p.y+=v[1]*dt; p.age++; if(p.age>160||p.x<x0||p.x>x1||p.y<y0||p.y>y1) parts[pi]=p=seed(), p.age=0; }
+      g.globalAlpha=Math.min(1,p.age/12); g.beginPath(); g.arc(X(p.x),Y(p.y),2.6,0,6.3); g.fill(); }); g.globalAlpha=1;
+    g.fillStyle=cssv("--muted"); g.textAlign="left"; g.fillText(str(xs.label||"x",30)+": "+fmt(x0)+" to "+fmt(x1)+"   "+str(ys.label||"y",30)+": "+fmt(y0)+" to "+fmt(y1),8,hh-8); });
+  var loop=function(){ if(!cv.isConnected) return; if(running){ h.repaint(); raf=requestAnimationFrame(loop); } };
+  btn.addEventListener("click",function(){ running=!running; btn.textContent=running?"Pause":"Play"; if(running) loop(); });
+  if(running) raf=requestAnimationFrame(loop);
+  return { repaint:h.repaint, destroy:function(){ running=false; cancelAnimationFrame(raf); h.destroy(); } }; }
+
+/* ---- matrix heatmap ---- */
+function vizMatrix(spec, host){ var rows=(Array.isArray(spec.rows)?spec.rows:[]).slice(0,12).map(function(s){ return str(s,18); }), cols=(Array.isArray(spec.cols)?spec.cols:[]).slice(0,12).map(function(s){ return str(s,18); });
+  var R=rows.length, C=cols.length; if(!R||!C) throw new Error("empty matrix"); var f=Array.isArray(spec.values)?null:compileExpr(spec.expr), cv=el("canvas"), h=null; host.appendChild(cv);
+  var scope=paramUI(spec,host,function(){ h.repaint(); });
+  h=canvasViz(cv,Math.max(.3,Math.min(.9,R/C*.62+.12)),function(g,w,hh){ var L=Math.min(110,w*.24),T=22,cw=(w-L-8)/C,ch=(hh-T-8)/R,s={},k,i,j,mx=1e-9,vals=[]; for(k in scope) s[k]=scope[k];
+    for(i=0;i<R;i++){ vals.push([]); for(j=0;j<C;j++){ s.i=i; s.j=j; var v=f?f(s):num((spec.values[i]||[])[j],0); if(!isFinite(v)) v=0; vals[i].push(v); mx=Math.max(mx,Math.abs(v)); } }
+    var pos=cssv("--accent"), neg=cssv("--train");
+    for(i=0;i<R;i++) for(j=0;j<C;j++){ var vv=vals[i][j]; g.globalAlpha=Math.min(1,Math.abs(vv)/mx); g.fillStyle=vv>=0?pos:neg; g.fillRect(L+j*cw+1,T+i*ch+1,cw-2,ch-2); g.globalAlpha=1;
+      if(cw>34&&ch>18){ g.fillStyle=cssv("--fg"); g.textAlign="center"; g.fillText(fmt(vv),L+j*cw+cw/2,T+i*ch+ch/2+4); } }
+    g.fillStyle=cssv("--muted"); g.font="11px 'Shantell Sans', system-ui, sans-serif"; g.textAlign="right"; for(i=0;i<R;i++) g.fillText(rows[i],L-6,T+i*ch+ch/2+4);
+    g.textAlign="center"; var mc=Math.max(2,Math.floor(cw/6.5)); for(j=0;j<C;j++) g.fillText(cols[j].length>mc?cols[j].slice(0,mc-1)+"…":cols[j],L+j*cw+cw/2,14); });
+  return h; }
+
+/* ---- box-and-arrow diagram (SVG built node by node) ---- */
+function vizDiagram(spec, host){ var NS="http://www.w3.org/2000/svg", sv=function(t,a){ var e=document.createElementNS(NS,t), k; for(k in a) e.setAttribute(k,a[k]); return e; };
+  var nodes=(Array.isArray(spec.nodes)?spec.nodes:[]).slice(0,12).filter(function(n){ return n&&n.id!=null; }); if(!nodes.length) throw new Error("no nodes");
+  var W=176,H=62,GX=46,GY=34,P=8,by={},mc=0,mr=0;
+  nodes.forEach(function(n){ n._c=Math.max(0,Math.min(5,Math.round(num(n.col,0)))); n._r=Math.max(0,Math.min(5,Math.round(num(n.row,0)))); mc=Math.max(mc,n._c); mr=Math.max(mr,n._r); n._x=P+n._c*(W+GX); n._y=P+n._r*(H+GY); by[String(n.id)]=n; });
+  var tw=P*2+(mc+1)*W+mc*GX, th=P*2+(mr+1)*H+mr*GY, svg=sv("svg",{"class":"dg",viewBox:"0 0 "+tw+" "+th,role:"img","aria-label":str(spec.title||"diagram",120)});
+  svg.style.width=tw+"px"; svg.style.maxWidth="none";
+  var uid="ah"+Math.random().toString(36).slice(2,8), defs=sv("defs",{}), mk=sv("marker",{id:uid,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto"});
+  mk.appendChild(sv("path",{d:"M0 0L10 5L0 10z"})); defs.appendChild(mk); svg.appendChild(defs);
+  (Array.isArray(spec.edges)?spec.edges:[]).slice(0,20).forEach(function(e){ var a=by[String(e&&e.from)], b=by[String(e&&e.to)]; if(!a||!b||a===b) return;
+    var ax=a._x+W/2, ay=a._y+H/2, bx=b._x+W/2, by2=b._y+H/2, dx=bx-ax, dy=by2-ay, x1,y1,x2,y2;
+    if(Math.abs(dx)/(W+GX)>=Math.abs(dy)/(H+GY)){ var sx=dx>0?1:-1; x1=ax+sx*W/2; y1=ay; x2=bx-sx*W/2; y2=by2; } else { var sy=dy>0?1:-1; x1=ax; y1=ay+sy*H/2; x2=bx; y2=by2-sy*H/2; }
+    svg.appendChild(sv("line",{x1:x1,y1:y1,x2:x2,y2:y2,"marker-end":"url(#"+uid+")"}));
+    if(e.label){ var t=sv("text",{"class":"e",x:(x1+x2)/2,y:(y1+y2)/2-5,"text-anchor":"middle"}); t.textContent=str(e.label,26); svg.appendChild(t); } });
+  var detail=el("p",{cls:"note",text:"Click a box for details."}), rects=[];
+  nodes.forEach(function(n){ var tone=["data","frozen","train","out"].indexOf(str(n.tone,10))>=0?str(n.tone,10):"frozen", r=sv("rect",{x:n._x,y:n._y,width:W,height:H,rx:"7","class":tone,tabindex:"0"});
+    var show=function(){ rects.forEach(function(q){ q.classList.remove("sel"); }); r.classList.add("sel"); detail.textContent=str(n.label,60)+": "+(str(n.detail,400)||str(n.sub,200)||"no further detail."); };
+    r.addEventListener("click",show); r.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); show(); } }); rects.push(r); svg.appendChild(r);
+    var t1=sv("text",{"class":"b",x:n._x+10,y:n._y+(n.sub?26:36)}); t1.textContent=str(n.label,26); svg.appendChild(t1);
+    if(n.sub){ var t2=sv("text",{"class":"s",x:n._x+10,y:n._y+45}); t2.textContent=str(n.sub,32); svg.appendChild(t2); } });
+  host.appendChild(el("div",{cls:"scroll"},[svg])); host.appendChild(detail); return { repaint:function(){}, destroy:function(){} }; }
+
+/* ---- derivation steps ---- */
+function vizSteps(spec, host){ var steps=(Array.isArray(spec.steps)?spec.steps:[]).slice(0,10); if(!steps.length) throw new Error("no steps"); var shown=1, box=el("div",{cls:"stack"}), btn=el("button",{cls:"btn small",text:"Next step"});
+  var draw=function(){ box.textContent=""; steps.slice(0,shown).forEach(function(s,i){ var d=el("div",{cls:"step"},[el("span",{cls:"eyebrow",text:"Step "+(i+1)+" of "+steps.length}), s&&s.latex?el("div",{cls:"tex",text:"\\["+fixTex(s.latex,true)+"\\]"}):null, el("p",{text:fixTex(s&&s.say)})]); box.appendChild(d); });
+    btn.hidden=shown>=steps.length; typeset(box); };
+  btn.addEventListener("click",function(){ shown++; draw(); }); host._steps=function(k){ k=Math.max(1,Math.min(steps.length,Math.round(k))); if(k!==shown){ shown=k; draw(); } }; host.appendChild(box); host.appendChild(el("div",{cls:"ctrl"},[btn])); draw(); return { repaint:function(){}, destroy:function(){} }; }
+
+/* ---- expression language v2 (overrides the earlier compileExpr): lazy defs, aggregates, logic ---- */
+var AGG={sum:1,mean:1,count:1,share:1};
+FN.and=function(a,b){ return (a&&b)?1:0; }; FN.or=function(a,b){ return (a||b)?1:0; }; FN.not=function(a){ return a?0:1; };
+function compileExpr(src){
+  src=str(src,400); var T=[], re=/\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|([A-Za-z_]\w*)|(<=|>=|==|!=|&&|\|\||[-+*\/^(),<>%?:!]))/y, m, i=0, vars={};
+  re.lastIndex=0;
+  while(re.lastIndex<src.length){ var at=re.lastIndex; m=re.exec(src);
+    if(!m){ var rest=src.slice(at); if(/^\s*$/.test(rest)) break; throw new Error("unsupported character \""+rest.replace(/^\s+/,"").charAt(0)+"\" in \""+src.slice(0,50)+"\""); }
+    T.push(m[1]!==undefined?{n:+m[1]}:(m[2]!==undefined?{id:m[2]}:{op:m[3]})); }
+  if(!T.length) throw new Error("empty expression");
+  var peek=function(){ return T[i]||{}; }, eat=function(op){ if(peek().op===op){ i++; return true; } return false; };
+  function tern(){ var c=orx(); if(eat("?")){ var a=tern(); if(!eat(":")) throw new Error("missing : in \""+src.slice(0,50)+"\""); var b=tern(); return function(s){ return c(s)?a(s):b(s); }; } return c; }
+  function lg(o,l,r){ return o==="||"?function(s){ return (l(s)||r(s))?1:0; }:function(s){ return (l(s)&&r(s))?1:0; }; }
+  function orx(){ var a=andx(); while(eat("||")) a=lg("||",a,andx()); return a; }
+  function andx(){ var a=cmp(); while(eat("&&")) a=lg("&&",a,cmp()); return a; }
+  function cmp(){ var a=add(); for(;;){ var o=peek().op; if(o==="<"||o===">"||o==="<="||o===">="||o==="=="||o==="!="){ i++; a=mk(o,a,add()); } else return a; } }
+  function mk(o,l,r){ return function(s){ var x=l(s),y=r(s); return (o==="<"?x<y:o===">"?x>y:o==="<="?x<=y:o===">="?x>=y:o==="=="?x===y:x!==y)?1:0; }; }
+  function bin(o,l,r){ return o==="+"?function(s){ return l(s)+r(s); }:o==="-"?function(s){ return l(s)-r(s); }:o==="*"?function(s){ return l(s)*r(s); }:o==="%"?function(s){ return FN.mod(l(s),r(s)); }:function(s){ return l(s)/r(s); }; }
+  function add(){ var a=mul(); for(;;){ if(eat("+")) a=bin("+",a,mul()); else if(eat("-")) a=bin("-",a,mul()); else return a; } }
+  function mul(){ var a=un(); for(;;){ if(eat("*")) a=bin("*",a,un()); else if(eat("/")) a=bin("/",a,un()); else if(eat("%")) a=bin("%",a,un()); else return a; } }
+  function un(){ if(eat("-")){ var r=un(); return function(s){ return -r(s); }; } if(eat("!")){ var q=un(); return function(s){ return q(s)?0:1; }; } if(eat("+")) return un(); return pw(); }
+  function pw(){ var b=prim(); if(eat("^")){ var e=un(); return function(s){ return Math.pow(b(s),e(s)); }; } return b; }
+  function prim(){ var t=T[i++]; if(!t) throw new Error("\""+src.slice(0,50)+"\" ends too early");
+    if(t.n!==undefined) return function(){ return t.n; };
+    if(t.op==="("){ var a=tern(); if(!eat(")")) throw new Error("missing ) in \""+src.slice(0,50)+"\""); return a; }
+    if(t.id!==undefined){
+      if(peek().op==="("){ i++; var args=[]; if(!eat(")")){ do{ args.push(tern()); }while(eat(",")); if(!eat(")")) throw new Error("missing ) in \""+src.slice(0,50)+"\""); }
+        if(has(AGG,t.id)){ var kind=t.id, body=args[0], cnt=args[1]; if(!body) throw new Error(kind+"() needs an expression");
+          return function(s){ var n=Math.round(cnt?cnt(s):(s.n||0)), oi=s.i, oc=s.__c, acc=0, q2, v; if(!isFinite(n)) n=0; n=Math.max(0,Math.min(2000,n));
+            for(q2=0;q2<n;q2++){ s.i=q2; s.__c={}; v=body(s); if(kind==="count"||kind==="share") acc+=v>0?1:0; else if(isFinite(v)) acc+=v; }
+            s.i=oi; s.__c=oc; return (kind==="mean"||kind==="share")?acc/Math.max(1,n):acc; }; }
+        if(!has(FN,t.id)) throw new Error("unknown function "+t.id+"()"); var f=FN[t.id];
+        return function(s){ return f.apply(null,args.map(function(a2){ return a2(s); })); }; }
+      if(has(CONST,t.id)) return function(){ return CONST[t.id]; };
+      var k=t.id; vars[k]=1;
+      return function(s){ var D=s.__d; if(D&&has(D,k)){ var c=s.__c; if(c&&has(c,k)) return c[k]; var dp=s.__n||0; if(dp>24) return NaN; s.__n=dp+1; var r2=D[k](s); s.__n=dp; if(c) c[k]=r2; return r2; }
+        var v2=has(s,k)?s[k]:NaN; return typeof v2==="number"?v2:NaN; }; }
+    throw new Error("unexpected \""+(t.op||"")+"\" in \""+src.slice(0,50)+"\""); }
+  var out=tern(); if(i<T.length) throw new Error("could not read all of \""+src.slice(0,50)+"\""); out.vars=Object.keys(vars); return out; }
+
+/* ---- scene: an animated illustration composed from objects ---- */
+var TONE={accent:"--accent",warm:"--train",good:"--good",bad:"--bad",muted:"--frozen",soft:"--bar",fg:"--fg"};
+var ALIAS={dot:"circle",point:"circle",disc:"circle",box:"rect",rectangle:"rect",square:"rect",vehicle:"car",agent:"car",curve:"path",polyline:"path",label:"text",segment:"line",vector:"arrow",oval:"ellipse"};
+var SHAPES=["circle","ellipse","rect","car","line","arrow","path","text","axes"];
+var SKEYS=["x","y","r","rx","ry","size","w","h","rot","x1","y1","x2","y2","heading","len","wid","from","to","alpha","width","show","trail"];
+function attr(v){ if(v==null||v==="") return null; if(typeof v==="number") return function(){ return v; }; if(typeof v==="boolean") return function(){ return v?1:0; }; return compileExpr(v); }
+function prepScene(spec){
+  var wd=spec.world||{}, P={x0:num(wd.xmin,-1),x1:num(wd.xmax,1),y0:num(wd.ymin,-1),y1:num(wd.ymax,1),dur:Math.max(0,Math.min(60,num(spec.duration,0))),defs:{},items:[],errs:[],params:[]};
+  if(P.x1<=P.x0) P.x1=P.x0+1; if(P.y1<=P.y0) P.y1=P.y0+1; P.asp=Math.max(.3,Math.min(.85,(P.y1-P.y0)/(P.x1-P.x0)));
+  var known={t:1,T:1,i:1,j:1,n:1,m:1,k:1,u:1};
+  (Array.isArray(spec.params)?spec.params:[]).slice(0,4).forEach(function(p){ if(!p||!/^[A-Za-z_]\w*$/.test(str(p.name,30))) return; var mn=num(p.min,0), mx=num(p.max,1); if(mx<=mn) mx=mn+1; known[p.name]=1; P.params.push({name:p.name,min:mn,max:mx,value:Math.min(mx,Math.max(mn,num(p.value,(mn+mx)/2)))}); });
+  var dl=(Array.isArray(spec.defs)?spec.defs:[]).slice(0,30);
+  dl.forEach(function(d){ if(d&&/^[A-Za-z_]\w*$/.test(str(d.name,30))) known[d.name]=1; });
+  var chk=function(f,label){ (f&&f.vars||[]).forEach(function(v){ if(!known[v]) P.errs.push(label+" uses the unknown name \""+v+"\""); }); };
+  dl.forEach(function(d){ var nm=str(d&&d.name,30); try{ if(!/^[A-Za-z_]\w*$/.test(nm)) throw new Error("bad name"); if(has({t:1,T:1,i:1,j:1,n:1,m:1,k:1,u:1},nm)) throw new Error("the name is reserved"); P.defs[nm]=compileExpr(d.expr); chk(P.defs[nm],"def \""+nm+"\""); }catch(e){ P.errs.push("def \""+nm+"\": "+str(e&&e.message,120)); } });
+  (Array.isArray(spec.items)?spec.items:[]).slice(0,40).forEach(function(it,ix){ var lab="item "+(ix+1)+" ("+str(it&&it.shape,14)+")"; try{ if(!it||typeof it!=="object") throw new Error("not an object");
+      var sh=str(it.shape,14).toLowerCase(); if(has(ALIAS,sh)) sh=ALIAS[sh]; if(SHAPES.indexOf(sh)<0) throw new Error("unknown shape; allowed: "+SHAPES.join(", "));
+      var o={shape:sh,A:{},nf:null,mf:null,color:has(TONE,str(it.color,10))?TONE[it.color]:"--fg",fill:it.fill,dash:!!it.dash,align:str(it.align,8),tsize:str(it.size,2),xl:str(it.xlabel,40),yl:str(it.ylabel,40),parts:null};
+      SKEYS.forEach(function(k){ if(sh==="text"&&k==="size") return; if(k==="trail"&&it.trail===true){ o.A.trail=function(){ return 1e6; }; return; } var f=attr(it[k]); if(f){ o.A[k]=f; chk(f,lab+" attribute "+k); } });
+      if(Array.isArray(it.repeat)){ o.nf=attr(it.repeat[0]); o.mf=attr(it.repeat[1]); } else if(it.repeat!=null) o.nf=attr(it.repeat);
+      chk(o.nf,lab+" repeat"); chk(o.mf,lab+" repeat");
+      if(sh==="text") o.parts=str(it.text,200).split(/(\{[^{}]*\})/).map(function(p){ if(p.charAt(0)==="{"&&p.length>2){ var f=compileExpr(p.slice(1,-1)); chk(f,lab+" text"); return f; } return p; });
+      P.items.push(o); }catch(e){ P.errs.push(lab+": "+str(e&&e.message,120)); } });
+  return P; }
+function makeSceneDraw(P, scope, getT){ return function(g,w,hh){
+    var x0=P.x0,x1=P.x1,y0=P.y0,y1=P.y1, sc=Math.min(w/(x1-x0),hh/(y1-y0)), ox=(w-sc*(x1-x0))/2, oy=(hh-sc*(y1-y0))/2, X=function(x){ return ox+(x-x0)*sc; }, Y=function(y){ return hh-oy-(y-y0)*sc; }, s={}, k, budget=6000, t=getT();
+    for(k in scope) s[k]=scope[k]; s.t=t; s.T=P.dur?t/P.dur:0; s.__d=P.defs; s.__n=0;
+    var v=function(A,key,dflt){ return A[key]?A[key](s):dflt; };
+    P.items.forEach(function(o){ var A=o.A, col=cssv(o.color), i, j, q, px, py, qx, qy, N=1, M=1;
+      s.i=0; s.j=0; s.n=1; s.m=1; s.k=0; s.__c={};
+      if(o.nf){ N=Math.round(o.nf(s)); N=isFinite(N)?Math.max(0,Math.min(400,N)):0; } if(o.mf){ M=Math.round(o.mf(s)); M=isFinite(M)?Math.max(0,Math.min(40,M)):0; }
+      while(N*M>1200) N=Math.floor(N/2);
+      for(i=0;i<N;i++) for(j=0;j<M;j++){ if(--budget<0) return; s.i=i; s.j=j; s.n=N; s.m=M; s.k=N>1?i/(N-1):0; s.__c={};
+        if(A.show&&!(A.show(s)>0)) continue;
+        var al=A.alpha?A.alpha(s):1; if(!(al>0)) continue;
+        g.globalAlpha=Math.min(1,al); g.strokeStyle=col; g.fillStyle=col; g.lineWidth=A.width?Math.max(.5,Math.min(12,A.width(s))):1.8; g.setLineDash(o.dash?[6,5]:[]);
+        if((o.shape==="circle"||o.shape==="car")&&A.trail&&N*M<=80&&t>0){ var tr=A.trail(s), t0=Math.max(0,t-(tr>0?tr:0)), pen0=false; g.save(); g.globalAlpha=.4; g.lineWidth=1.5; g.setLineDash([]); g.beginPath();
+          for(q=0;q<=24;q++){ s.t=t0+(t-t0)*q/24; s.T=P.dur?s.t/P.dur:0; s.__c={}; px=X(v(A,"x",0)); py=Y(v(A,"y",0)); if(!isFinite(px+py)){ pen0=false; continue; } if(pen0) g.lineTo(px,py); else { g.moveTo(px,py); pen0=true; } }
+          g.stroke(); g.restore(); s.t=t; s.T=P.dur?t/P.dur:0; s.__c={}; }
+        if(o.shape==="circle"){ px=X(v(A,"x",0)); py=Y(v(A,"y",0)); var r=A.r?A.r(s)*sc:v(A,"size",3.5); if(!isFinite(px+py+r)||r<=0) continue; g.beginPath(); g.arc(px,py,Math.min(r,2000),0,6.2832); if(o.fill===false) g.stroke(); else g.fill(); }
+        else if(o.shape==="ellipse"){ px=X(v(A,"x",0)); py=Y(v(A,"y",0)); var ex=Math.abs(v(A,"rx",1))*sc, ey=Math.abs(v(A,"ry",.5))*sc, er=v(A,"rot",0); if(!isFinite(px+py+ex+ey+er)) continue; g.beginPath(); g.ellipse(px,py,Math.min(ex,3000),Math.min(ey,3000),-er,0,6.2832); if(o.fill===true) g.fill(); else g.stroke(); }
+        else if(o.shape==="rect"||o.shape==="car"){ px=X(v(A,"x",0)); py=Y(v(A,"y",0)); var car=o.shape==="car", rw=(car?v(A,"len",4.6):v(A,"w",1))*sc, rh=(car?v(A,"wid",2):v(A,"h",1))*sc, ro=car?v(A,"heading",0):v(A,"rot",0);
+          if(!isFinite(px+py+rw+rh+ro)) continue; g.save(); g.translate(px,py); g.rotate(-ro);
+          if(o.fill===false) g.strokeRect(-rw/2,-rh/2,rw,rh); else g.fillRect(-rw/2,-rh/2,rw,rh);
+          if(car){ g.fillStyle=cssv("--surface"); g.globalAlpha=.75; g.fillRect(rw*.12,-rh*.36,rw*.2,rh*.72); } g.restore(); }
+        else if(o.shape==="line"||o.shape==="arrow"){ px=X(v(A,"x1",0)); py=Y(v(A,"y1",0)); qx=X(v(A,"x2",0)); qy=Y(v(A,"y2",0)); if(!isFinite(px+py+qx+qy)) continue;
+          g.beginPath(); g.moveTo(px,py); g.lineTo(qx,qy); g.stroke();
+          if(o.shape==="arrow"){ var an=Math.atan2(qy-py,qx-px); g.setLineDash([]); g.beginPath(); g.moveTo(qx,qy); g.lineTo(qx-9*Math.cos(an-.4),qy-9*Math.sin(an-.4)); g.lineTo(qx-9*Math.cos(an+.4),qy-9*Math.sin(an+.4)); g.closePath(); g.fill(); } }
+        else if(o.shape==="path"){ var a0=v(A,"from",0), a1=v(A,"to",1), pen=false; g.beginPath();
+          for(q=0;q<=80;q++){ s.u=a0+(a1-a0)*q/80; s.__c={}; px=X(v(A,"x",0)); py=Y(v(A,"y",0)); if(!isFinite(px+py)){ pen=false; continue; } if(pen) g.lineTo(px,py); else { g.moveTo(px,py); pen=true; } }
+          if(o.fill===true) g.fill(); else g.stroke(); }
+        else if(o.shape==="text"){ px=X(v(A,"x",0)); py=Y(v(A,"y",0)); if(!isFinite(px+py)) continue; g.font=(o.tsize==="l"?"600 17px":o.tsize==="s"?"12px":"600 14px")+" 'Shantell Sans', system-ui, sans-serif";
+          g.textAlign=o.align==="center"||o.align==="right"?o.align:"left"; g.fillText(o.parts.map(function(p){ if(typeof p!=="function") return p; var val=p(s); if(!isFinite(val)&&g.flagNaN) g.flagNaN(); return fmt(val); }).join(""),px,py); }
+        else if(o.shape==="axes"){ var ax=x0<0&&x1>0?0:x0, ay=y0<0&&y1>0?0:y0; g.beginPath(); g.moveTo(X(x0),Y(ay)); g.lineTo(X(x1),Y(ay)); g.moveTo(X(ax),Y(y0)); g.lineTo(X(ax),Y(y1)); g.stroke();
+          g.font="12px 'Shantell Sans', system-ui, sans-serif"; g.textAlign="right"; g.fillText(o.xl,X(x1)-4,Y(ay)-6); g.textAlign="left"; g.fillText(o.yl,X(ax)+6,Y(y1)+14); } } });
+    g.globalAlpha=1; g.setLineDash([]); }; }
+/* dry run on a recording context: finds figures that compile but look broken */
+function mockCtx(rec){ var noop=function(){}, pt=function(x,y){ rec.pts.push([x,y]); };
+  return {beginPath:noop,closePath:noop,stroke:noop,fill:noop,save:noop,restore:noop,rotate:noop,setLineDash:noop,clearRect:noop,fillRect:noop,strokeRect:noop,arc:pt,ellipse:pt,moveTo:pt,lineTo:pt,translate:pt,flagNaN:function(){ rec.nan=true; },
+    fillText:function(tx,x,y){ rec.pts.push([x,y]); rec.txt.push(String(tx)); }}; }
+function checkScene(spec){ var P; try{ P=prepScene(spec); }catch(e){ return ["the scene could not be read: "+str(e&&e.message,120)]; }
+  var probs=P.errs.slice(); if(!P.items.length){ probs.push("nothing drawable is left in the scene"); return probs.slice(0,10); }
+  var W=1000, H=1000*P.asp, base={}, snap=function(scope,t){ var rec={pts:[],txt:[]}; try{ makeSceneDraw(P,scope,function(){ return t; })(mockCtx(rec),W,H); }catch(e){ rec.err=str(e&&e.message,120); } return rec; },
+    sig=function(r){ return r.pts.map(function(p){ return Math.round(p[0])+","+Math.round(p[1]); }).join(";")+"|"+r.txt.join("|"); };
+  P.params.forEach(function(p){ base[p.name]=p.value; });
+  var times=P.dur>0?[0,P.dur/2,P.dur]:[0], recs=times.map(function(t){ return snap(base,t); }), all=[], txt=[];
+  recs.forEach(function(r){ if(r.err) probs.push("drawing failed: "+r.err); all=all.concat(r.pts.filter(function(p){ return isFinite(p[0]+p[1]); })); txt=txt.concat(r.txt); });
+  if(!all.length) probs.push("nothing is visible: every object is hidden, has a not-a-number position or zero instances");
+  else { var inside=all.filter(function(p){ return p[0]>=-25&&p[0]<=W+25&&p[1]>=-25&&p[1]<=H+25; }).length/all.length;
+    if(inside<.7){ var sc=Math.min(W/(P.x1-P.x0),H/(P.y1-P.y0)), ox=(W-sc*(P.x1-P.x0))/2, oy=(H-sc*(P.y1-P.y0))/2, xs=all.map(function(p){ return P.x0+(p[0]-ox)/sc; }), ys=all.map(function(p){ return P.y0+(H-oy-p[1])/sc; });
+      probs.push("only "+Math.round(inside*100)+"% of the drawn points are inside the world box (x "+fmt(P.x0)+" to "+fmt(P.x1)+", y "+fmt(P.y0)+" to "+fmt(P.y1)+"); objects actually span x "+fmt(Math.min.apply(null,xs))+" to "+fmt(Math.max.apply(null,xs))+", y "+fmt(Math.min.apply(null,ys))+" to "+fmt(Math.max.apply(null,ys))+". Enlarge the world or move the objects"); } }
+  if(recs.some(function(r){ return r.nan; })) probs.push("a {live value} inside a text item evaluates to not-a-number");
+  if(P.dur>0&&sig(recs[0])===sig(recs[1])&&sig(recs[1])===sig(recs[2])) probs.push("nothing changes during the animation: make positions depend on t, or set duration to 0");
+  var mid=P.dur/2, ref=sig(snap(base,mid));
+  P.params.forEach(function(p){ var lo={}, hi={}, k; for(k in base){ lo[k]=base[k]; hi[k]=base[k]; } lo[p.name]=p.min; hi[p.name]=p.max;
+    if(sig(snap(lo,mid))===ref&&sig(snap(hi,mid))===ref) probs.push("the slider \""+p.name+"\" changes nothing visible"); });
+  var seen={}; return probs.filter(function(x){ if(seen[x]) return false; seen[x]=1; return true; }).slice(0,10); }
+function checkViz(spec){ if(!spec||typeof spec!=="object"||!has(VIZ,str(spec.type,20))) return ["unknown figure type \""+str(spec&&spec.type,20)+"\""];
+  if(spec.type==="scene") return checkScene(spec);
+  try{ var hnd=VIZ[spec.type](spec,el("div")); if(hnd&&hnd.destroy) hnd.destroy(); return []; }catch(e){ return [str(e&&e.message,160)]; } }
+function vizScene(spec, host){
+  var P=prepScene(spec); if(!P.items.length) throw new Error(P.errs[0]||"nothing drawable in the scene");
+  var dur=P.dur, t=0, running=dur>0&&!reduceMotion, raf=0, lastTs=0, hold=0, cv=el("canvas"), h=null;
+  host.appendChild(cv);
+  var scope=paramUI(spec,host,function(){ h.repaint(); });
+  h=canvasViz(cv,P.asp,makeSceneDraw(P,scope,function(){ return t; }));
+  if(dur>0){ var btn=el("button",{cls:"btn small",text:running?"Pause":"Play"}), scrub=el("input",{type:"range",min:0,max:dur,step:dur/200,value:0,"aria-label":"time"}), tlabel=el("span",{cls:"val",text:"0.0 s"});
+    host.appendChild(el("div",{cls:"ctrl"},[btn,el("label",null,[el("span",{text:"time"}),scrub,tlabel])]));
+    var loop=function(ts){ if(!cv.isConnected||!running) return; var dt=lastTs?Math.min(.1,(ts-lastTs)/1000):0; lastTs=ts;
+      if(t>=dur){ hold+=dt; if(hold>1.3){ hold=0; t=0; } } else t=Math.min(dur,t+dt);
+      scrub.value=t; tlabel.textContent=t.toFixed(1)+" s"; h.repaint(); raf=requestAnimationFrame(loop); };
+    btn.addEventListener("click",function(){ running=!running; btn.textContent=running?"Pause":"Play"; lastTs=0; if(running){ if(t>=dur) t=0; raf=requestAnimationFrame(loop); } });
+    scrub.addEventListener("input",function(){ running=false; btn.textContent="Play"; t=+scrub.value; tlabel.textContent=t.toFixed(1)+" s"; h.repaint(); });
+    host._scene={dur:dur,seek:function(x){ if(running){ running=false; btn.textContent="Play"; } t=Math.max(0,Math.min(dur,x)); scrub.value=t; tlabel.textContent=t.toFixed(1)+" s"; h.repaint(); }};
+    if(running) raf=requestAnimationFrame(loop); }
+  return { repaint:h.repaint, destroy:function(){ running=false; cancelAnimationFrame(raf); h.destroy(); }, problems:checkScene(spec) }; }
+
+var VIZ={scene:vizScene,"function":vizFunction,bars:vizBars,field:vizField,matrix:vizMatrix,diagram:vizDiagram,steps:vizSteps};
+var liveViz=[];
+function renderViz(spec, parent, generated, onFix){ if(!spec||typeof spec!=="object") return;
+  var box=el("div",{cls:"viz"},[el("div",{cls:"row",style:"justify-content:space-between"},[el("h3",{text:str(spec.title,120)||"Figure"}), generated?el("span",{cls:"eyebrow",text:"generated"}):null])]), probs=[];
+  parent.appendChild(box);
+  if(!has(VIZ,str(spec.type,20))) probs=["unknown figure type \""+str(spec.type,20)+"\""];
+  else try{ var hnd=VIZ[spec.type](spec,box); liveViz.push(hnd); probs=hnd.problems||[]; if(spec["try"]) box.appendChild(el("p",{cls:"try",text:"Try: "+fixTex(spec["try"])})); typeset(box); }
+    catch(e){ probs=["it could not be drawn ("+str(e&&e.message,120)+")"]; }
+  if(probs.length){ var note=el("p",{cls:"note",text:"This figure did not pass its checks: "+probs.slice(0,2).join("; ")+(probs.length>2?"; and "+(probs.length-2)+" more":"")+"."}); box.appendChild(note);
+    if(onFix){ var b=el("button",{cls:"btn small",text:"Fix this figure"}); b.addEventListener("click",function(){ onFix(probs,note,b); }); box.appendChild(el("div",{cls:"ctrl"},[b])); } } return box; }
+function fixFigure(s, problems, note, btn){ btn.disabled=true; note.textContent="A repair agent is rewriting this figure…";
+  var prompt="You are the FIGURE-REPAIR agent of a tutoring system. The figure below failed automatic validation. Rewrite it so that it validates and clearly illustrates the slide. Keep the idea; fix the listed problems exactly.\n\nSlide:\n"+JSON.stringify({title:s.title,body:s.body,equation:s.equation})
+    +"\n\nProblems:\n- "+problems.join("\n- ")+"\n\nCurrent figure JSON:\n"+JSON.stringify(s.viz)+"\n\n"+VIZ_DOC+"\n\nReply with only the JSON object of the fixed figure. In JSON strings double every backslash.";
+  cap.sample.json(prompt,{cache:false,modelTier:"default"}).then(function(r){ if(!r||typeof r!=="object"||!has(VIZ,str(r.type,20))) throw {code:"invalid_json"}; s.viz=r; store.save(cur.course,null)["catch"](function(){}); renderSlide(); },
+    function(e){ btn.disabled=false; note.textContent=errCopy(e); }); }
+function vizHolders(result){ var out=[], eat=function(sl){ (Array.isArray(sl)?sl:[]).forEach(function(s){ if(s&&s.viz&&typeof s.viz==="object") out.push(s); }); };
+  if(Array.isArray(result)) result.forEach(function(c){ eat(c&&c.slides); });
+  else if(result&&typeof result==="object"){ eat(result.slides); eat(result.doubts); if(result.overview&&typeof result.overview==="object") out.push({title:"Overview of the whole method",viz:result.overview,_ov:result}); }
+  return out; }
+function repairFigures(t){ var badl=[]; try{ vizHolders(t.result).forEach(function(s){ var p=checkViz(s.viz); if(p.length) badl.push({s:s,p:p}); }); }catch(e){ return Promise.resolve(); }
+  if(!badl.length||!cap.sample||B.stopped) return Promise.resolve();
+  badl=badl.slice(0,8); t.note="repairing "+badl.length+" figure"+(badl.length>1?"s":"")+"…"; t.ctl=new AbortController(); renderBoard();
+  var prompt="You are the FIGURE-REPAIR agent of a tutoring system. The figures below were written by another agent and failed automatic validation. Rewrite each one so that it validates and clearly illustrates its slide. Keep the idea; fix the listed problems exactly.\n\n"
+    +badl.map(function(b,ix){ return "FIGURE "+ix+"\nSlide title: "+str(b.s.title,160)+"\nProblems:\n- "+b.p.join("\n- ")+"\nCurrent figure JSON:\n"+JSON.stringify(b.s.viz); }).join("\n\n")
+    +"\n\n"+VIZ_DOC+'\n\nReply with only a JSON array [{"id":0,"viz":{...}}], one entry per figure, using the figure numbers above as ids. In JSON strings double every backslash.';
+  return cap.sample.json(prompt,{modelTier:B.tier,signal:t.ctl.signal}).then(function(r){ (Array.isArray(r)?r:[]).forEach(function(x){ var b=badl[Math.round(num(x&&x.id,-1))]; if(!b||!x.viz||typeof x.viz!=="object") return;
+      if(checkViz(x.viz).length<b.p.length){ b.s.viz=x.viz; if(b.s._ov) b.s._ov.overview=x.viz; } }); t.note=""; },function(){ t.note=""; }); }
+
+/* ============ deck model ============ */
+function normSlide(s){ if(!s||typeof s!=="object") return null; var o={title:str(s.title,160)||"Untitled", body:(Array.isArray(s.body)?s.body:[s.body]).filter(function(x){ return typeof x==="string"&&x.trim(); }).slice(0,6).map(function(x){ return fixTex(x); })};
+  if(s.equation&&typeof s.equation==="object"&&str(s.equation.latex)) o.equation={latex:fixTex(s.equation.latex,true), reconstructed:!!s.equation.reconstructed, legend:(Array.isArray(s.equation.legend)?s.equation.legend:[]).slice(0,10).map(function(l){ return {sym:fixTex(l&&l.sym,true).slice(0,80), meaning:fixTex(l&&l.meaning).slice(0,300)}; })};
+  if(s.viz&&typeof s.viz==="object") o.viz=s.viz;
+  if(str(s.paper_link)) o.paper_link=fixTex(s.paper_link);
+  var c=s.check; if(c&&Array.isArray(c.options)&&c.options.length>=2&&str(c.q)) o.check={q:fixTex(c.q), options:c.options.slice(0,5).map(function(x){ return fixTex(x).slice(0,300); }), answer:Math.max(0,Math.min(c.options.length-1,Math.round(num(c.answer,0)))), why:fixTex(c.why)};
+  if(s.search&&typeof s.search==="object") o.search={video:str(s.search.video,120), reading:str(s.search.reading,120)};
+  if(Array.isArray(s.links)) o.links=s.links.slice(0,8).map(function(l){ return {label:str(l&&l.label,140), q:str(l&&l.q,140)}; }).filter(function(l){ return l.q; });
+  return o; }
+function normSlides(a){ return (Array.isArray(a)?a:[]).map(normSlide).filter(Boolean); }
+
+var EXAMPLE={id:"example",title:"Example deck: how the figures work",example:true,chapters:[
+ {title:"Illustrated scenes",slides:[
+  {title:"Watch noise turn into data",body:["A generative model starts from random noise and moves every sample toward where real data lives. Each dot below is one sample. The grey lines are the straight paths that 14 of them will follow."],
+   equation:{latex:"x_t=(1-t)\\,x_0+t\\,x_1",legend:[{sym:"x_0",meaning:"a noise sample, where the dot starts"},{sym:"x_1",meaning:"a data sample, where the dot ends"},{sym:"t",meaning:"progress from 0 (noise) to 1 (data)"}]},
+   viz:{type:"scene",title:"Noise becoming data",world:{xmin:-4,xmax:4,ymin:-2.7,ymax:2.7},duration:6,params:[{name:"spread",label:"noise spread",min:0.3,max:2,value:1}],
+    defs:[{name:"s",expr:"smooth(clip(t/4.5,0,1))"},{name:"a",expr:"2*pi*rnd(i,3)"},{name:"x0",expr:"spread*randn(i,1)"},{name:"y0",expr:"spread*randn(i,2)"},{name:"x1",expr:"2*cos(a)+0.08*randn(i,4)"},{name:"y1",expr:"1.6*sin(a)+0.08*randn(i,5)"}],
+    items:[{shape:"path",x:"2*cos(2*pi*u)",y:"1.6*sin(2*pi*u)",color:"muted",dash:true,width:1.5},
+     {shape:"line",x1:"x0",y1:"y0",x2:"x1",y2:"y1",color:"soft",alpha:0.6,width:1,repeat:14},
+     {shape:"circle",x:"lerp(x0,x1,s)",y:"lerp(y0,y1,s)",size:3.2,color:"accent",repeat:180},
+     {shape:"circle",x:"lerp(x0,x1,s)",y:"lerp(y0,y1,s)",size:6.5,color:"warm",fill:false,width:2,repeat:14},
+     {shape:"text",x:-3.9,y:2.35,text:"t = {s}",color:"fg"},
+     {shape:"text",x:3.9,y:2.35,text:"dashed ring: where real data lives",align:"right",size:"s",color:"muted"}],
+    "try":"Drag the time slider back to 0 to see pure noise. Widen the noise spread: the paths get longer but still end on the ring."}},
+  {title:"One reward weight changes how a merge plays out",body:["In self-play every car is driven by the same policy, but each car is given its own reward weights. Here the blue car behind decides how much to yield to the orange car merging in."],
+   viz:{type:"scene",title:"A merge, seen from above",world:{xmin:15,xmax:125,ymin:-16,ymax:16},duration:8,params:[{name:"g",label:"how much the car behind yields",min:0,max:1,value:0.2}],
+    defs:[{name:"s",expr:"smooth(clip((t-1.5)/2.5,0,1))"},{name:"lead",expr:"46+9*t"},{name:"fol",expr:"24+9*t-8*g*s"},{name:"mx",expr:"34+9.5*t"},{name:"my",expr:"lerp(3.7,0,smooth(clip((t-2.5)/2.5,0,1)))"}],
+    items:[{shape:"rect",x:70,y:1.85,w:110,h:7.6,color:"soft",alpha:0.35},
+     {shape:"line",x1:15,y1:1.85,x2:125,y2:1.85,color:"muted",dash:true,width:1.5},
+     {shape:"car",x:"lead",y:0,heading:0,color:"muted"},
+     {shape:"car",x:"fol",y:0,heading:0,color:"accent"},
+     {shape:"car",x:"mx",y:"my",heading:"-0.12*step(my-0.05)*step(3.65-my)",color:"warm"},
+     {shape:"arrow",x1:"fol+2.6",y1:-3.4,x2:"mx-2.6",y2:-3.4,color:"accent",width:1.5},
+     {shape:"text",x:"(fol+mx)/2",y:-7,text:"gap {mx-fol-4.6} m",align:"center",color:"accent"},
+     {shape:"text",x:"mx",y:"my+3.6",text:"merging car",align:"center",size:"s",color:"warm"},
+     {shape:"text",x:"lead",y:-7,text:"lead car",align:"center",size:"s",color:"muted"}],
+    "try":"Set yielding to 0 and watch the gap behind the merging car. Then set it to 1. This is a toy, not data from any paper."}},
+  {title:"What a low-rank summary keeps",body:["A cloud of points that mostly varies along one direction can be summarised by that direction alone. The coloured dots are the summary: each point slid onto the main axis. The short grey lines are what gets thrown away."],
+   viz:{type:"scene",title:"Projecting onto the main direction",world:{xmin:-4,xmax:4,ymin:-2.7,ymax:2.7},duration:0,params:[{name:"a",label:"direction of the axis",min:0,max:3.14,value:0.5},{name:"tail",label:"size of the leftover variation",min:0,max:1.2,value:0.35}],
+    defs:[{name:"p",expr:"1.6*randn(i,1)"},{name:"q",expr:"tail*randn(i,2)"},{name:"px",expr:"p*cos(a)-q*sin(a)"},{name:"py",expr:"p*sin(a)+q*cos(a)"},{name:"qx",expr:"p*cos(a)"},{name:"qy",expr:"p*sin(a)"}],
+    items:[{shape:"line",x1:"-3.6*cos(a)",y1:"-3.6*sin(a)",x2:"3.6*cos(a)",y2:"3.6*sin(a)",color:"accent",width:2},
+     {shape:"line",x1:"px",y1:"py",x2:"qx",y2:"qy",color:"soft",width:1,repeat:50},
+     {shape:"circle",x:"px",y:"py",size:3.5,color:"fg",repeat:50},
+     {shape:"circle",x:"qx",y:"qy",size:2.6,color:"accent",repeat:50},
+     {shape:"text",x:-3.9,y:2.35,text:"dark: original points · coloured: what rank 1 keeps",size:"s",color:"muted"}],
+    "try":"Shrink the leftover variation to 0: nothing is lost. Grow it and the grey lines show how much a rank-1 summary discards."}}]},
+ {title:"Updating a policy safely",slides:[
+  {title:"The loop every policy-gradient method runs",body:["A policy tries actions, sees how they turned out, and shifts probability toward the ones that went better than expected.","The danger is the last step. One batch of lucky data can push the policy so far that it forgets what worked."],
+   viz:{type:"diagram",title:"Collect, score, update",nodes:[{id:"a",label:"Act in the simulator",sub:"old policy",col:0,row:0,tone:"data",detail:"The current policy drives and every step is recorded."},{id:"b",label:"Score each action",sub:"advantage A",col:1,row:0,tone:"frozen",detail:"Positive advantage: better than the value network expected."},{id:"c",label:"Update the policy",sub:"a small, clipped step",col:2,row:0,tone:"train",detail:"Raise the probability of good actions, but only within a trusted band."}],edges:[{from:"a",to:"b"},{from:"b",to:"c"}]}},
+  {title:"The clipped objective",body:["\\(\\rho\\) is how much more likely the new policy makes an action than the old one did. PPO rewards raising \\(\\rho\\) for good actions, but only up to \\(1+\\epsilon\\)."],
+   equation:{latex:"L^{\\text{clip}}=\\mathbb{E}\\big[\\min(\\rho A,\\ \\mathrm{clip}(\\rho,1-\\epsilon,1+\\epsilon)\\,A)\\big]",legend:[{sym:"\\rho",meaning:"new probability divided by old probability of the action taken"},{sym:"A",meaning:"advantage: how much better the action was than expected"},{sym:"\\epsilon",meaning:"half-width of the trusted band, often 0.2"}]},
+   viz:{type:"function",title:"Objective as the policy changes",x:{label:"ρ (1 means no change)",min:0,max:2},y:{label:"objective",min:-2.2,max:2.2},params:[{name:"eps",label:"ε",min:0.05,max:0.5,value:0.2,step:0.05},{name:"A",label:"advantage A",min:-1,max:1,value:1,step:2}],curves:[{label:"clipped (what PPO maximises)",expr:"min(x*A, clip(x,1-eps,1+eps)*A)"},{label:"unclipped ρ·A",expr:"x*A"}],"try":"Set A to -1. A bad action is punished in full when it becomes more likely, with no cap."},
+   check:{q:"The advantage is positive and ρ is already 1.5 with ε = 0.2. What does the gradient of the clipped objective do?",options:["Pushes ρ higher","Nothing, the objective is flat there","Pushes ρ back to 1","Flips the sign of A"],answer:1,why:"Past 1+ε the clipped term is constant, so there is no gradient from this sample."}}]},
+ {title:"Three more figure types",slides:[
+  {title:"A vector field you can watch",body:["Gradient descent on \\(f(x,y)=x^2+k\\,y^2\\) moves every point along \\(-\\nabla f\\). The dots follow that velocity."],
+   equation:{latex:"\\dot x=-2x,\\qquad \\dot y=-2k\\,y",legend:[{sym:"k",meaning:"how much steeper the valley is in y than in x"}]},
+   viz:{type:"field",title:"Gradient descent as a flow",x:{min:-2,max:2},y:{min:-1.5,max:1.5},params:[{name:"k",label:"valley steepness k",min:0.2,max:8,value:3}],u:"-2*x",v:"-2*k*y","try":"Raise k. Points snap to the x-axis first and then crawl along it, which is why badly scaled problems train slowly."}},
+  {title:"Bars driven by a formula",body:["A softmax with temperature \\(T\\) turns scores into probabilities. Low temperature commits to the top score, high temperature spreads out."],
+   viz:{type:"bars",title:"Unnormalised weights for 9 options",labels:["1","2","3","4","5","6","7","8","9"],params:[{name:"T",label:"temperature T",min:0.3,max:4,value:1}],series:[{label:"exp(-(i-4)² / 2T²)",expr:"exp(-(i-4)^2/(2*T^2))"}],"try":"Slide T down to 0.3 and up to 4."}},
+  {title:"A matrix and a derivation",body:["A similarity matrix shows how alike each pair of items is. Here item \\(i\\) points at angle \\(i\\cdot a\\), and each cell is the cosine between two items."],
+   viz:{type:"matrix",title:"Cosine similarity between 8 directions",rows:["0","1","2","3","4","5","6","7"],cols:["0","1","2","3","4","5","6","7"],expr:"cos((i-j)*a)",params:[{name:"a",label:"angle between neighbours",min:0,max:1.6,value:0.4}],"try":"At a = 0 everything is identical. Increase a and far-apart items turn negative."}},
+  {title:"Step-by-step reveals",body:["Derivations appear one line at a time so you can predict the next line before you see it."],
+   viz:{type:"steps",title:"From one-step surprise to advantage",steps:[{latex:"\\delta_t=r_t+\\gamma V(s_{t+1})-V(s_t)",say:"The one-step surprise: reward plus the value of where you landed, minus what you expected."},{latex:"\\hat A_t=\\delta_t+(\\gamma\\lambda)\\,\\delta_{t+1}+(\\gamma\\lambda)^2\\delta_{t+2}+\\dots",say:"Add up later surprises, each weighted a little less."},{latex:"\\hat A_t=\\sum_{l\\ge 0}(\\gamma\\lambda)^l\\,\\delta_{t+l}",say:"The same thing written compactly. This is generalised advantage estimation."}]}}]}]};
+
+/* ============ storage (private per viewer in db; browser fallback) ============ */
+var cap={sample:null,db:null,uid:null};
+var store={ col:null, mem:{index:[],docs:{}},
+  _get:function(id){ var me=this; if(me.col) return me.col.doc(id).get().then(function(s){ return s.exists?JSON.parse(JSON.stringify(s.data())):null; }); return Promise.resolve(lsGet("pt-"+id)||me.mem.docs[id]||null); },
+  _set:function(id,v){ var me=this; if(me.col&&!me.ro) return me.col.doc(id).set(v).then(null,function(e){ if(!e||e.code!=="invalid_argument") throw e; me.ro=true; me.col=null; me.mem.docs[id]=v; lsSet("pt-"+id,v); }); me.mem.docs[id]=v; lsSet("pt-"+id,v); return Promise.resolve(); },
+  _del:function(id){ if(this.col) return this.col.doc(id)["delete"](); delete this.mem.docs[id]; try{ localStorage.removeItem("pt-"+id); }catch(e){} return Promise.resolve(); },
+  list:function(){ return this._get("index").then(function(d){ return d&&Array.isArray(d.items)?d.items:[]; }); },
+  save:function(course,text){ var me=this, body={title:course.title,chapters:course.chapters,map:course.map||null,created:course.created};
+    return me._set("c_"+course.id,body).then(function(){ return text?me._set("t_"+course.id,{text:text.slice(0,170000)}).catch(function(){}):null; })
+      .then(function(){ return me.list(); }).then(function(items){ items=items.filter(function(x){ return x.id!==course.id; }); items.unshift({id:course.id,title:course.title,created:course.created}); return me._set("index",{items:items.slice(0,60)}); }); },
+  load:function(id){ var me=this; return me._get("c_"+id).then(function(c){ if(!c) return null; c.id=id; return me._get("t_"+id).then(function(t){ c.text=t&&t.text||""; return c; },function(){ c.text=""; return c; }); }); },
+  remove:function(id){ var me=this; return me.list().then(function(items){ return me._set("index",{items:items.filter(function(x){ return x.id!==id; })}); }).then(function(){ return me._del("c_"+id); }).then(function(){ return me._del("t_"+id); }); } };
+var withTimeout=function(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("timeout")); },ms); })]); };
+
+/* ============ voice explanation + recording ============ */
+var noop=function(){};
+var ICON={play:"M8 5v14l11-7z",pause:"M6 5h4v14H6zM14 5h4v14h-4z",vol:"M3 9v6h4l5 5V4L7 9H3zM14 7.2v9.6a5 5 0 0 0 0-9.6z",
+  mute:"M3 9v6h4l5 5V4L7 9H3zM16.5 8.1l-1.4 1.4 2.5 2.5-2.5 2.5 1.4 1.4 2.5-2.5 2.5 2.5 1.4-1.4-2.5-2.5 2.5-2.5-1.4-1.4-2.5 2.5z",
+  rec:"M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0-14z",stop:"M7 7h10v10H7z"};
+function icon(name){ var NS="http://www.w3.org/2000/svg", s=document.createElementNS(NS,"svg"), p=document.createElementNS(NS,"path");
+  s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("width","24"); s.setAttribute("height","24"); s.setAttribute("aria-hidden","true"); p.setAttribute("d",ICON[name]); p.setAttribute("fill","currentColor"); s.appendChild(p); return s; }
+function setIcon(b,name){ if(b._ic===name) return; b._ic=name; b.textContent=""; b.appendChild(icon(name)); }
+var VO={gen:0,on:false,auto:false,paused:false,muted:false,mode:"silent",pref:str(lsGet("pt-voice"),80),voice:"",lines:[],idx:-1,est:1,el0:0,a0:0,a1:1,lastTs:0,posAt:0,raf:0,ui:null,box:null,slide:null,rec:null,wantRec:false,last:null,uts:[]};
+
+function sigOf(s){ var x=JSON.stringify([s.title,s.body,s.viz||null]), h=0, i; for(i=0;i<x.length;i++) h=(h*31+x.charCodeAt(i))|0; return String(h); }
+function speakable(x){ return str(x,700).replace(/\\\(|\\\)|\\\[|\\\]|\$/g,"").replace(/\\[a-zA-Z]+/g," ").replace(/[{}_^*`#]/g," ").replace(/\s+/g," ").trim(); }
+function normNarr(a){ var out=[], last=0; (Array.isArray(a)?a:[]).slice(0,10).forEach(function(l){ if(!l||typeof l!=="object") return; var say=speakable(l.say); if(say.length<3) return;
+    var at=Math.max(last,Math.min(1,num(l.at,last))), set=null, k; last=at;
+    if(l.set&&typeof l.set==="object"){ for(k in l.set) if(has(l.set,k)&&/^[A-Za-z_]\w*$/.test(k)&&isFinite(num(l.set[k],NaN))){ set=set||{}; set[k]=num(l.set[k],0); } }
+    out.push({say:say,at:at,set:set,step:isFinite(num(l.step,NaN))&&l.step!=null?Math.round(num(l.step,1)):null}); }); return out; }
+function fallbackNarr(s){ var txt=[s.title].concat(s.body||[]).map(speakable).filter(function(x){ return x.length>2; }).slice(0,7), n=txt.length;
+  return txt.map(function(x,i){ return {say:x,at:n>1?i/n:0,set:null,step:null}; }); }
+function pNarr(s){ return "You are the NARRATOR agent of a tutoring system. Write the spoken explanation for ONE slide of a course about a research paper. It is read aloud while the slide's figure plays. The figure already exists and must not change: your words follow the figure, never the other way round. Do not describe anything the figure does not show.\n\nSlide JSON:\n"
+  +JSON.stringify({title:s.title,body:s.body,equation:s.equation||null,figure:s.viz||null,in_this_paper:s.paper_link||null})+"\n\nLearner: "+LEARNER()
+  +"\n\nRules:\n- 4 to 7 lines. Each line is one or two short spoken sentences, at most 40 words. Start with the idea in one line, then walk through the figure in the order things happen in it, then say why it matters for the paper.\n- Plain spoken English for the ear. No LaTeX, no symbols, no markdown: write \"pi theta\", not a formula. Say what each acronym stands for the first time.\n- \"at\": a number from 0 to 1 that never decreases from line to line. It is the fraction of the figure's animation timeline that must be on screen when the line STARTS; the animation then plays on to the next line's \"at\" while the line is spoken. Read the scene's duration and its time expressions, work out when each event happens, and put the line about an event at the moment the event begins. For a figure with no animation use 0 on every line.\n- \"set\" (optional): slider values to apply when the line starts, as {\"name\": value}, using only the figure's own param names, within their min and max. Use it on a line that says what a slider changes, so the listener sees it happen.\n- \"step\" (optional, only when the figure type is \"steps\"): how many steps are visible while the line is spoken.\n\nReply with only a JSON array of {\"say\":...,\"at\":...,\"set\":...,\"step\":...}."; }
+function ensureNarr(s){ var sig=sigOf(s); if(s.narr&&s.narr.sig===sig&&Array.isArray(s.narr.lines)&&s.narr.lines.length) return Promise.resolve(s.narr.lines);
+  if(!cap.sample||cur.course.example) return Promise.resolve(fallbackNarr(s));
+  return cap.sample.json(pNarr(s),{modelTier:"default"}).then(function(r){ var l=normNarr(r); if(!l.length) throw {code:"invalid_json"}; s.narr={sig:sig,lines:l}; store.save(cur.course,null)["catch"](noop); return l; }); }
+
+function voVoices(){ var out=[]; if(cap.voice) (VO.ev||[]).forEach(function(v){ out.push({id:"e:"+str(v.id,80),label:str(v.name,60)}); }); if(cap.tts) ["buttery","airy","glassy","rounded"].forEach(function(v){ out.push({id:"c:"+v,label:"Narrator · "+v.charAt(0).toUpperCase()+v.slice(1)}); });
+  try{ (window.speechSynthesis?speechSynthesis.getVoices():[]).forEach(function(v){ if(/^en[-_]GB/i.test(v.lang)&&out.length<12) out.push({id:"b:"+v.name,label:"British · "+str(v.name,60).replace(/^(Microsoft|Google) /,"")}); }); }catch(e){}
+  return out; }
+function voFill(){ var u=VO.ui, list=voVoices(); VO.voice=list.some(function(v){ return v.id===VO.pref; })?VO.pref:(list.length?list[0].id:""); if(!u) return;
+  u.sel.textContent=""; list.forEach(function(v){ u.sel.appendChild(el("option",{value:v.id,text:v.label})); }); u.sel.hidden=!list.length; u.sel.value=VO.voice; }
+function voMode(){ var id=VO.voice; return VO.muted?"silent":(id.indexOf("e:")===0&&cap.voice)?"studio":(id.indexOf("c:")===0&&cap.tts)?"tts":(id.indexOf("b:")===0&&window.speechSynthesis)?"browser":"silent"; }
+function voUI(){ var u=VO.ui; if(!u) return; u.play.disabled=VO.on&&!VO.paused; u.pause.disabled=!VO.on||VO.paused;
+  setIcon(u.mute,VO.muted?"mute":"vol"); u.mute.setAttribute("aria-pressed",VO.muted?"true":"false"); u.mute.setAttribute("aria-label",VO.muted?"Unmute voice":"Mute voice"); u.mute.title=VO.muted?"Unmute voice":"Mute voice";
+  var r=!!VO.rec||VO.wantRec; setIcon(u.rec,r?"stop":"rec"); u.rec.classList.toggle("live",r); u.rec.setAttribute("aria-label",r?"Stop recording":"Record this figure as a video"); u.rec.title=r?"Stop recording":"Record this figure as a video"; u.again.hidden=!VO.last; }
+function voCaption(){ var u=VO.ui; if(!u) return; u.cap.textContent=""; VO.lines.forEach(function(l,i){ u.cap.appendChild(el("p",{cls:i===VO.idx?"now":"rest",text:l.say})); }); }
+function voSay(t){ if(VO.ui) VO.ui.msg.textContent=t; }
+function voHalt(keepTts){ cancelAnimationFrame(VO.raf); try{ if(!keepTts&&VO.mode==="tts"&&cap.tts&&cap.tts.active()) cap.tts.stop()["catch"](noop); }catch(e){} try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e2){} VO.uts=[]; if(VO.asrc){ var s0=VO.asrc; VO.asrc=null; try{ s0.onended=null; s0.stop(); }catch(e3){} } }
+function stCtx(){ if(!VO.actx){ var AC=window.AudioContext||window.webkitAudioContext; VO.actx=new AC(); } if(VO.actx.state==="suspended") VO.actx.resume(); return VO.actx; }
+function stGet(text,voice){ var key=voice+"|"+text; VO.abuf=VO.abuf||{}; if(!VO.abuf[key]){ VO.abuf[key]=cap.voice.speak(text,voice).then(function(ab){ return stCtx().decodeAudioData(ab); }); VO.abuf[key]["catch"](function(){ delete VO.abuf[key]; }); } return VO.abuf[key]; }
+function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2); if(g!==VO.gen) return; if(k>=L.length){ voDone(); return; } VO.hold=true;
+  stGet(L[k].say,id).then(function(buf){ if(g!==VO.gen) return; var ctx=stCtx(), src=ctx.createBufferSource(); src.buffer=buf; src.connect(ctx.destination); if(VO.rec&&VO.rec.adest) src.connect(VO.rec.adest); VO.asrc=src;
+      voLine(k,g); VO.est=Math.max(.3,buf.duration); VO.el0=0; VO.hold=false; src.onended=function(){ if(g===VO.gen&&VO.asrc===src) stPlay(k+1,g); }; src.start();
+      if(k+1<L.length) stGet(L[k+1].say,id)["catch"](noop); },
+    function(e){ if(g===VO.gen) voFail({code:"voice",message:e&&e.message}); }); }
+function voStop(discard){ VO.gen++; voHalt(false); VO.on=false; VO.paused=false; VO.wantRec=false; if(VO.rec) recClose(discard); voUI(); }
+function voDone(){ VO.gen++; cancelAnimationFrame(VO.raf); VO.on=false; VO.paused=false; VO.idx=VO.lines.length; voCaption();
+  if(VO.rec){ var R=VO.rec; recFrame(); setTimeout(function(){ if(VO.rec===R){ recClose(false); voUI(); } },700); } voUI(); }
+function voLine(k,g){ if(g!==VO.gen||k===VO.idx) return; var l=VO.lines[k], n; if(!l) return; VO.idx=k; VO.el0=0; VO.est=Math.max(1.6,l.say.length/14.5);
+  VO.a0=l.at; VO.a1=k+1<VO.lines.length?Math.max(l.at,VO.lines[k+1].at):1;
+  var b=VO.box; if(b){ if(l.set&&b._params){ for(n in l.set) if(has(l.set,n)&&b._params[n]) b._params[n](l.set[n]); } if(l.step!=null&&b._steps) b._steps(l.step); }
+  voCaption(); }
+function voTick(ts){ if(!VO.on) return; var dt=VO.lastTs?Math.min(.1,(ts-VO.lastTs)/1000):0; VO.lastTs=ts;
+  if(!VO.paused&&!VO.hold){ if(VO.mode!=="tts"||performance.now()-VO.posAt<400) VO.el0+=dt;
+    if(VO.mode==="silent"&&VO.el0>=VO.est){ if(VO.idx+1<VO.lines.length) voLine(VO.idx+1,VO.gen); else { voDone(); return; } } }
+  var b=VO.box; if(b&&b._scene) b._scene.seek(b._scene.dur*(VO.a0+(VO.a1-VO.a0)*Math.min(1,VO.el0/VO.est)));
+  if(VO.rec) recFrame();
+  VO.raf=requestAnimationFrame(voTick); }
+function voFail(e){ var c=e&&e.code, r=e&&e.reason, i=Math.max(0,VO.idx);
+  if(c==="stopped"&&(r==="replaced"||r==="stopped")) return;
+  if(c==="stopped"){ VO.auto=false; voStop(false); voSay("The voice was stopped."); return; }
+  if(c==="no_gesture"){ VO.auto=false; voStop(false); voSay("Press Play again to start the voice."); return; }
+  VO.muted=true; voSay(c==="not_granted"?"Reading aloud is switched off for this page in its Permissions menu. Showing captions only.":c==="rate_limited"?"The voice has reached its limit for now. Showing captions only; unmute later to try again.":"The voice is not available right now"+(e&&e.message?" ("+str(e.message,160)+")":"")+". Showing captions only; unmute to try again.");
+  voBegin(i); }
+function voBegin(i){ var g=++VO.gen, L=VO.lines, id=VO.voice, mode=voMode(); voHalt(mode==="tts"); VO.mode=mode; VO.on=true; VO.paused=false; VO.idx=-1; VO.posAt=0; VO.hold=false; voLine(i,g);
+  if(mode==="studio") stPlay(i,g);
+  if(mode==="tts"){ try{ cap.tts.speak(L.slice(i).map(function(l,k){ return {text:l.say,id:"g"+g+"_"+(i+k)}; }),{voice:id.slice(2),language:"en-GB"}).then(function(){ if(g===VO.gen) voDone(); },function(e){ if(g===VO.gen) voFail(e); }); }catch(e){ voFail({code:"unavailable"}); return; } }
+  else if(mode==="browser"){ try{ var vv=speechSynthesis.getVoices().filter(function(v){ return v.name===id.slice(2); })[0];
+      L.slice(i).forEach(function(l,k){ var ut=new SpeechSynthesisUtterance(l.say); if(vv) ut.voice=vv; ut.lang="en-GB";
+        ut.onstart=function(){ voLine(i+k,g); }; if(i+k===L.length-1) ut.onend=function(){ if(g===VO.gen) voDone(); };
+        ut.onerror=function(ev){ if(g===VO.gen&&ev&&ev.error!=="canceled"&&ev.error!=="interrupted") voFail({code:"unavailable"}); };
+        VO.uts.push(ut); speechSynthesis.speak(ut); }); }catch(e3){ voFail({code:"unavailable"}); return; } }
+  VO.lastTs=0; VO.raf=requestAnimationFrame(voTick); voUI(); }
+function voPlay(){ var u=VO.ui, s=VO.slide; if(!u||!s) return; VO.auto=true;
+  if(VO.on&&VO.paused){ if(voMode()!==VO.mode){ voBegin(Math.max(0,VO.idx)); return; } VO.paused=false; VO.lastTs=0;
+    if(VO.mode==="tts") cap.tts.resume()["catch"](noop); else if(VO.mode==="browser"){ try{ speechSynthesis.resume(); }catch(e){} } else if(VO.mode==="studio"&&VO.actx) VO.actx.resume(); voUI(); return; }
+  if(VO.on) return; var g=++VO.gen, fresh=!(s.narr&&s.narr.sig===sigOf(s))&&!!cap.sample&&!cur.course.example; u.play.disabled=true; u.msg.textContent=fresh?"Writing the narration for this slide…":"";
+  ensureNarr(s).then(null,function(e){ if(g===VO.gen&&VO.ui===u) u.msg.textContent=errCopy(e)+" Reading the slide text instead."; return fallbackNarr(s); })
+    .then(function(L){ if(g!==VO.gen||VO.ui!==u) return; if(u.msg.textContent.indexOf("Writing")===0) u.msg.textContent="";
+      if(!L.length){ VO.wantRec=false; u.msg.textContent="There is nothing to read on this slide."; voUI(); return; }
+      var flat=L.every(function(l){ return !l.at; })&&VO.box&&VO.box._scene, n=L.length;
+      VO.lines=L.map(function(l,k){ return {say:l.say,at:flat?k/n:num(l.at,0),set:l.set||null,step:l.step==null?null:l.step}; });
+      if(VO.wantRec){ VO.wantRec=false; if(!recOpen()) u.msg.textContent="This browser could not start a recording."; }
+      voBegin(0); }); }
+function voPause(){ if(!VO.on||VO.paused) return; VO.paused=true; VO.auto=false; if(VO.mode==="tts") cap.tts.pause()["catch"](noop); else if(VO.mode==="browser"){ try{ speechSynthesis.pause(); }catch(e){} } else if(VO.mode==="studio"&&VO.actx) VO.actx.suspend(); voUI(); }
+
+function recOpen(){ var cv=VO.box&&VO.box.querySelector("canvas"); if(!cv||!window.MediaRecorder) return false;
+  var snd=voMode()==="studio", mime=(snd?["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]:["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"]).filter(function(m){ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })[0]; if(!mime) return false;
+  try{ var out=document.createElement("canvas"); out.width=1280; out.height=720;
+    var R={out:out,g:out.getContext("2d"),src:cv,chunks:[],mime:mime,ext:mime.indexOf("mp4")>=0?"mp4":"webm",title:str(VO.slide&&VO.slide.title,90),discard:false,mr:null};
+    VO.rec=R; recFrame(); var stream=out.captureStream(30); if(snd){ R.adest=stCtx().createMediaStreamDestination(); stream=new MediaStream(stream.getVideoTracks().concat(R.adest.stream.getAudioTracks())); }
+    R.mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
+    R.mr.ondataavailable=function(e){ if(e.data&&e.data.size) R.chunks.push(e.data); }; R.mr.onstop=function(){ recSave(R); }; R.mr.start(500); return true; }catch(e2){ VO.rec=null; return false; } }
+function recFrame(){ var R=VO.rec; if(!R) return; var g=R.g, W=1280, H=720, sw=R.src.width, sh=R.src.height, aw=W-80, ah=H-84-140, k, l=VO.lines[VO.idx];
+  g.fillStyle=cssv("--surface")||"#ffffff"; g.fillRect(0,0,W,H); g.fillStyle=cssv("--fg")||"#1f1f1f"; g.textBaseline="middle"; g.textAlign="left"; g.font="700 38px Caveat, 'Shantell Sans', sans-serif"; g.fillText(R.title,40,44,W-80);
+  if(sw&&sh){ k=Math.min(aw/sw,ah/sh); try{ g.drawImage(R.src,(W-sw*k)/2,84+(ah-sh*k)/2,sw*k,sh*k); }catch(e){} }
+  if(l){ g.font="24px 'Shantell Sans', system-ui, sans-serif"; g.textAlign="center"; var words=l.say.split(" "), rows=[], cur2="", i; for(i=0;i<words.length;i++){ var tryy=cur2?cur2+" "+words[i]:words[i]; if(g.measureText(tryy).width>W-140&&cur2){ rows.push(cur2); cur2=words[i]; } else cur2=tryy; } if(cur2) rows.push(cur2); rows=rows.slice(0,4);
+    rows.forEach(function(rw,j){ g.fillText(rw,W/2,H-122+j*30); }); } }
+function recClose(discard){ var R=VO.rec; if(!R) return; VO.rec=null; R.discard=!!discard; try{ R.mr.stop(); }catch(e){} }
+function recSave(R){ if(R.discard||!R.chunks.length) return; VO.last={blob:new Blob(R.chunks,{type:R.mime.split(";")[0]}),name:(R.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"figure")+"."+R.ext,snd:!!R.adest}; voUI(); recOffer(); }
+function recOffer(){ var L=VO.last; if(!L) return;
+  if(cap.downloads) cap.downloads.save({filename:L.name,data:L.blob}).then(function(){ voSay(L.snd?"Video saved, with the voice and captions.":"Video saved, with the narration as captions. The voice itself is not in the file: the page never receives the sound."); },
+    function(e){ voSay(e&&e.code==="declined"?"Not saved. Press \"Save last recording\" to try again.":"The video could not be saved here. Press \"Save last recording\" to try again."); });
+  else { try{ var a=el("a",{href:URL.createObjectURL(L.blob),download:L.name}); document.body.appendChild(a); a.click(); a.remove(); voSay(L.snd?"Video saved, with the voice and captions.":"Video sent to your downloads, with captions and no sound."); }catch(e2){ voSay("The video could not be saved in this view."); } } }
+function recToggle(){ var u=VO.ui; if(!u) return; if(VO.rec||VO.wantRec){ voStop(false); return; }
+  if(!(VO.box&&VO.box.querySelector("canvas"))){ u.msg.textContent="This slide has no drawn figure to record."; return; }
+  if(!window.MediaRecorder||!document.createElement("canvas").captureStream){ u.msg.textContent="This browser cannot record video."; return; }
+  voStop(true); VO.wantRec=true; voPlay(); voUI(); }
+
+function voiceBar(s,vb){ var orb=function(name,label,fn){ var b=el("button",{cls:"orb",type:"button","aria-label":label,title:label}); setIcon(b,name); b.addEventListener("click",fn); return b; };
+  var play=orb("play","Play the voice explanation",voPlay), pause=orb("pause","Pause",voPause),
+    mute=orb("vol","Mute voice",function(){ VO.muted=!VO.muted; if(VO.on&&!VO.paused) voBegin(Math.max(0,VO.idx)); voUI(); }),
+    rec=orb("rec","Record this figure as a video",recToggle), sel=el("select",{"aria-label":"Voice"}),
+    again=el("button",{cls:"btn small",type:"button",text:"Save last recording"}), msg=el("p",{cls:"note"}), capb=el("div",{cls:"captions"});
+  rec.classList.add("rec"); again.addEventListener("click",recOffer);
+  sel.addEventListener("change",function(){ VO.pref=VO.voice=sel.value; lsSet("pt-voice",VO.pref); if(VO.on&&!VO.paused) voBegin(Math.max(0,VO.idx)); });
+  VO.ui={play:play,pause:pause,mute:mute,rec:rec,sel:sel,again:again,msg:msg,cap:capb}; VO.box=vb||null; VO.slide=s; VO.lines=[]; VO.idx=-1; voFill(); voUI();
+  return el("div",{cls:"voice"},[el("div",{cls:"row"},[play,pause,mute,rec,sel,again]),msg,capb]); }
+try{ if(window.speechSynthesis&&speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged",voFill); }catch(e){}
+
+/* ============ views ============ */
+var cur={course:null,flat:[],at:0};
+function show(view){ ["home","build","deck"].forEach(function(v){ $(v).hidden=v!==view; }); $("goHome").hidden=view==="home"; if(view!=="deck"){ voStop(true); VO.ui=null; VO.box=null; clearViz(); } window.scrollTo(0,0); }
+function clearViz(){ liveViz.forEach(function(v){ try{ v.destroy(); }catch(e){} }); liveViz=[]; }
+function renderLib(){ var box=$("lib"); withTimeout(store.list(),10000).then(function(items){ box.textContent="";
+    if(!items.length){ box.appendChild(el("p",{cls:"note",text:"No saved courses yet. Courses you build appear here."})); return; }
+    items.forEach(function(it){ var del=el("button",{cls:"btn small",text:"Delete"}), open=el("button",{cls:"btn small primary",text:"Open"}), armed=false;
+      open.addEventListener("click",function(){ open.disabled=true; store.load(it.id).then(function(c){ open.disabled=false; if(c) openCourse(c); else box.appendChild(el("p",{cls:"warn",text:"That course could not be loaded."})); },function(e){ open.disabled=false; box.appendChild(el("p",{cls:"warn",text:"That course could not be opened ("+str(e&&(e.message||e.code)||"unknown error",120)+")."})); }); });
+      del.addEventListener("click",function(){ if(!armed){ armed=true; del.textContent="Really delete?"; return; } del.disabled=true; store.remove(it.id).then(renderLib,renderLib); });
+      box.appendChild(el("div",{cls:"item"},[el("span",{text:str(it.title,160)+"  ·  "+str(it.created,10)}),el("div",{cls:"row"},[open,del])])); });
+  },function(){ box.textContent=""; box.appendChild(el("p",{cls:"note",text:"Saved courses could not be reached right now."})); }); }
+
+function openCourse(c){ cur.course=c; cur.flat=[]; (c.chapters||[]).forEach(function(ch,ci){ (ch.slides||[]).forEach(function(s,si){ cur.flat.push({ci:ci,si:si}); }); });
+  if(!cur.flat.length) return; var saved=lsGet("pt-pos-"+c.id); cur.at=Math.max(0,Math.min(cur.flat.length-1,num(saved,0))); show("deck"); renderRail(); renderSlide(); }
+function renderRail(){ var r=$("rail"); r.textContent=""; cur.course.chapters.forEach(function(ch,ci){ if(!ch.slides||!ch.slides.length) return;
+    var b=el("button",{type:"button"},[el("span",{text:str(ch.title,60)}),el("small",{text:String(ch.slides.length)})]);
+    b.addEventListener("click",function(){ for(var k=0;k<cur.flat.length;k++) if(cur.flat[k].ci===ci){ cur.at=k; break; } renderSlide(); }); b._ci=ci; r.appendChild(b); }); }
+function searchLink(label,site,q){ var u=site==="yt"?"https://www.youtube.com/results?search_query=":"https://www.google.com/search?q="; return el("a",{href:u+encodeURIComponent(q),target:"_blank",rel:"noopener",text:label}); }
+
+function renderSlide(){ voStop(true); VO.ui=null; VO.box=null; clearViz(); var pos=cur.flat[cur.at], ch=cur.course.chapters[pos.ci], s=ch.slides[pos.si], box=$("slide"); box.textContent=""; try{ if(window.MathJax&&MathJax.typesetClear) MathJax.typesetClear(); }catch(e){}
+  box.appendChild(el("span",{cls:"eyebrow",text:str(ch.title,80)+"  ·  "+(pos.si+1)+" of "+ch.slides.length}));
+  box.appendChild(el("h2",{text:s.title}));
+  (s.body||[]).forEach(function(p){ box.appendChild(el("p",{text:p})); });
+  if(s.equation){ var eq=el("div",{cls:"eqn"},[el("div",{cls:"tex",text:"\\["+s.equation.latex+"\\]"})]);
+    if(s.equation.legend&&s.equation.legend.length){ var lg=el("div",{cls:"legend"}); s.equation.legend.forEach(function(l){ lg.appendChild(el("span",{text:"\\("+l.sym+"\\)"})); lg.appendChild(el("span",{text:l.meaning})); }); eq.appendChild(lg); }
+    if(s.equation.reconstructed) eq.appendChild(el("p",{cls:"note",text:"Rebuilt by the agent from garbled PDF text. Check it against the paper."})); box.appendChild(eq); }
+  var vb=s.viz?renderViz(s.viz,box,!cur.course.example,(!cur.course.example&&cap.sample)?function(p,n,b){ fixFigure(s,p,n,b); }:null):null;
+  box.appendChild(voiceBar(s,vb));
+  if(s.paper_link) box.appendChild(el("div",{cls:"inpaper"},[el("b",{text:"In this paper"}),el("span",{text:s.paper_link})]));
+  if(s.check){ var fb=el("p",{cls:"note"}), ck=el("div",{cls:"check"},[el("b",{text:s.check.q})]);
+    s.check.options.forEach(function(o,i){ var b=el("button",{cls:"opt",type:"button",text:o}); b.addEventListener("click",function(){ var ok=i===s.check.answer; b.classList.add(ok?"right":"wrong"); fb.textContent=(ok?"Correct. ":"Not quite. ")+(ok?s.check.why:"Try another option."); typeset(fb); }); ck.appendChild(b); });
+    ck.appendChild(fb); box.appendChild(ck); }
+  var tb=termsBox(s,pos); if(tb) box.appendChild(tb);
+  var links=el("div",{cls:"links"}); if(s.search){ if(s.search.video) links.appendChild(searchLink("▶ Find a video: "+s.search.video,"yt",s.search.video)); if(s.search.reading) links.appendChild(searchLink("Find reading: "+s.search.reading,"g",s.search.reading)); }
+  (s.links||[]).forEach(function(l){ links.appendChild(searchLink(l.label||l.q,"g",l.q)); }); if(links.childNodes.length) box.appendChild(links);
+  if(!cur.course.example&&cap.sample) box.appendChild(slideTools(s,pos));
+  typeset(box);
+  $("count").textContent=(cur.at+1)+" / "+cur.flat.length; $("progBar").style.width=((cur.at+1)/cur.flat.length*100).toFixed(1)+"%";
+  $("prev").disabled=cur.at===0; $("next").disabled=cur.at===cur.flat.length-1;
+  Array.prototype.forEach.call($("rail").children,function(b){ b.setAttribute("aria-current",b._ci===pos.ci?"true":"false"); });
+  lsSet("pt-pos-"+cur.course.id,cur.at); if(VO.auto) voPlay(); }
+function go(d){ var n=cur.at+d; if(n<0||n>=cur.flat.length) return; cur.at=n; renderSlide(); $("slide").scrollIntoView({block:"nearest"}); }
+
+/* ============ talking to Claude ============ */
+function errCopy(e){ var c=e&&e.code; return c==="local"?str(e.message,300):c==="not_granted"?"The model is not available."
+  :c==="rate_limited"?(e.reason==="usage_limit"?"You have reached your usage limit. Try again later.":"Too many requests at once. Wait a moment and retry.")
+  :c==="session_expired"?"Your session expired. Sign in again and retry."
+  :c==="sampling_disabled"?"The model is not available for this account."
+  :c==="refused"?"The model declined this request."
+  :c==="invalid_json"?"The agent's answer was cut short or malformed. Retry usually fixes it."
+  :c==="prompt_too_large"?"The paper is too long for one request."
+  :c==="cancelled"?"Stopped.":"Something went wrong while contacting the model. Retry."; }
+function excerpts(text,query,n){ if(!text) return ""; var words=(query.toLowerCase().match(/[a-z][a-z0-9-]{3,}/g)||[]).slice(0,40), chunks=[], i;
+  for(i=0;i<text.length;i+=1400) chunks.push(text.slice(i,i+1600));
+  var scored=chunks.map(function(c,ix){ var lc=c.toLowerCase(), sc=0; words.forEach(function(w){ if(lc.indexOf(w)>=0) sc++; }); return [sc,ix]; }).sort(function(a,b){ return b[0]-a[0]; }).slice(0,n).sort(function(a,b){ return a[1]-b[1]; });
+  return scored.map(function(x){ return chunks[x[1]]; }).join("\n[...]\n"); }
+
+function slideTools(s,pos){ var wrap=el("div",{cls:"stack"}), tools=el("div",{cls:"tools"}), msg=el("p",{cls:"note"}), ask=el("div",{cls:"ask"}), turns=[];
+  var input=el("input",{type:"text",placeholder:"Ask anything about this slide","aria-label":"Question about this slide"}), send=el("button",{cls:"btn",text:"Ask"});
+  var rewrite=function(mode){ return function(){ var bs=tools.querySelectorAll("button"); Array.prototype.forEach.call(bs,function(b){ b.disabled=true; }); msg.textContent="Rewriting this slide…";
+    var prompt="You are a teaching agent rewriting ONE slide of an interactive course about a research paper.\n"+(mode==="simpler"?"Rewrite it for someone who found it too hard: use a concrete everyday or numeric example, shorter sentences, define every symbol, keep one equation at most, and make the figure simpler.":mode==="illustrate"?"Keep the title, body, equation, paper_link, check and search exactly as they are. Replace ONLY the figure with a far more illustrative animated scene: the actual objects of the idea doing the thing, labelled, with one or two sliders that visibly change the outcome and one live number.":"Rewrite it one level deeper: add the precise statement, the assumption that matters, an edge case, and a richer interactive figure.")
+      +"\n\nLearner: "+LEARNER()+"\n\nPaper summary:\n"+JSON.stringify(mapBrief(cur.course.map))+"\n\nRelevant paper excerpts:\n"+excerpts(cur.course.text,s.title+" "+(s.body||[]).join(" "),3)
+      +"\n\nCurrent slide JSON:\n"+JSON.stringify(s)+"\n\n"+SLIDE_DOC+"\n\n"+VIZ_DOC+"\n\nReply with only the JSON object for the new slide.";
+    cap.sample.json(prompt,{cache:false,modelTier:"default"}).then(function(r){ var ns=normSlide(r); if(!ns) throw {code:"invalid_json"}; cur.course.chapters[pos.ci].slides[pos.si]=ns; store.save(cur.course,null).catch(function(){}); renderSlide(); },
+      function(e){ msg.textContent=errCopy(e); Array.prototype.forEach.call(bs,function(b){ b.disabled=false; }); }); }; };
+  tools.appendChild(el("button",{cls:"btn small",text:"Explain simpler",on:{click:rewrite("simpler")}}));
+  tools.appendChild(el("button",{cls:"btn small",text:"Go deeper",on:{click:rewrite("deeper")}}));
+  tools.appendChild(el("button",{cls:"btn small",text:"Better illustration",on:{click:rewrite("illustrate")}}));
+  var doAsk=function(){ var q=input.value.trim(); if(!q) return; input.value=""; send.disabled=true; var a=el("div",{cls:"a",text:"Thinking…"}); ask.appendChild(el("div",{cls:"q",text:q})); ask.appendChild(a);
+    var rules="You are a patient tutor inside a course about a research paper. Answer the learner's question about the current slide in plain words, at most 150 words, building from what they likely know to the answer. Use inline maths as \\( ... \\) only when needed. If the paper excerpts do not contain the answer, say so instead of guessing.\n\nLearner: "+LEARNER()+"\nPaper summary: "+JSON.stringify(mapBrief(cur.course.map))+"\nCurrent slide: "+JSON.stringify({title:s.title,body:s.body,equation:s.equation,paper_link:s.paper_link})+"\nPaper excerpts:\n"+excerpts(cur.course.text,q+" "+s.title,4);
+    turns.push({role:"user",content:q});
+    cap.sample([{role:"user",content:rules}].concat(turns.slice(-6)),{cache:false,onText:function(u){ a.textContent=u.text; }}).then(function(r){ turns.push({role:"assistant",content:r.text}); a.textContent=r.text; typeset(a); send.disabled=false; },
+      function(e){ turns.pop(); a.textContent=(e&&e.text?e.text+"\n\n":"")+errCopy(e); send.disabled=false; }); };
+  send.addEventListener("click",doAsk); input.addEventListener("keydown",function(ev){ if(ev.key==="Enter") doAsk(); });
+  wrap.appendChild(tools); wrap.appendChild(msg); wrap.appendChild(ask); wrap.appendChild(el("div",{cls:"row"},[el("div",{style:"flex:1 1 220px;min-width:0"},[input]),send])); return wrap; }
+
+/* ============ agent prompts ============ */
+var LEARNER=function(){ var k=$("known").value.trim(); return $("level").value+(k?". Already knows well (skip these): "+k.slice(0,300):""); };
+var SLIDE_DOC=String.raw`SLIDE FORMAT. A slide is a JSON object:
+{"title": "short", "body": ["1 to 3 short paragraphs of plain text; inline maths as \( ... \)"],
+ "equation": {"latex": "ONE display equation, no delimiters", "legend": [{"sym": "latex symbol", "meaning": "plain words"}], "reconstructed": true only if you rebuilt it from garbled PDF text},
+ "viz": {...one figure, see FIGURES...},
+ "paper_link": "1-2 sentences: exactly where and how THIS paper uses the idea",
+ "check": {"q": "question", "options": ["4 options"], "answer": 0, "why": "one sentence"},
+ "search": {"video": "a YouTube search query", "reading": "a web search query for the best paper or blog post"}}
+Only "title" and "body" are required. Never write URLs, HTML or Markdown. Write short, direct sentences. Define every symbol in the legend.
+ACRONYMS AND JARGON: slides are read in any order, so on EVERY slide spell out each acronym the first time it appears, full name first then the short form, e.g. "Fréchet Inception Distance (FID)", and add a few plain words on what it is or measures. This applies to titles too: never put a bare acronym in a title. Do the same for dataset, model and benchmark names (say what kind of thing each one is). In JSON strings every backslash must be doubled (write \\frac, \\( x \\)).`;
+var SCENE_DOC=String.raw`FIGURES. A figure is DATA that the page draws; you cannot write code or HTML.
+Your DEFAULT figure is a "scene": an animated illustration of the mechanism itself, built from the actual objects of the idea (cars on a road, samples as dots, vectors as arrows, tokens, layers, distributions as clouds of points) doing the thing the slide explains. A learner should grasp the idea by watching the scene with no text. A line plot or bar chart is NOT an illustration: use the chart types further below only when the content is literally a curve or a table of measured numbers.
+
+SCENE FORMAT: {"type":"scene","title":"...","world":{"xmin":-4,"xmax":4,"ymin":-3,"ymax":3},"duration":6,"params":[{"name":"g","label":"plain words","min":0,"max":1,"value":0.2}],"defs":[{"name":"s","expr":"smooth(clip(t/4,0,1))"}],"items":[...],"try":"what to move or watch, and what it shows"}
+- Coordinates are world units with y pointing up; the page keeps the aspect ratio, so choose a world box about 1.5 to 3 times wider than tall. "duration" is seconds of animation (0 for a static scene driven only by sliders); the animation loops.
+- Every numeric attribute is a number or an expression string. Variables: t (seconds since start), T (t/duration, 0 to 1), your params, your defs, and for repeated items i (and j), n (and m), k = i/(n-1).
+- "defs" are named formulas. Wherever a def's name appears it is worked out for the current instance and time, so defs may use t, i, params and other defs, in any order. Put shared positions there and keep items short. Never name a def or param t, T, i, j, n, m, k or u.
+- THERE IS NO MEMORY BETWEEN FRAMES. You cannot simulate step by step, and there is no "previous position". Write every position as an explicit formula of t (and i). For an agent that waits, brakes, turns or reacts at some moment, shape t with clip(), smooth(), step(), min() and lerp(): e.g. a car that drives at 8 m/s and brakes to a stop between t=3 and t=5 has x = 8*min(t,3) + 8*2*(s - s*s/2) with s = clip((t-3)/2,0,1). Differences between instances come from rnd(i,seed) and randn(i,seed), which are fixed per index.
+- COUNTING ACROSS OBJECTS: sum(expr,n), mean(expr,n), count(cond,n) and share(cond,n) work out their first argument for i = 0..n-1 and combine the results. Use them for any live total or fraction, e.g. with a def "hit" = "step(p - rnd(i,7))" a text item can say "crashes: {count(hit,N)} of {N}, share {share(hit,N)}".
+- "repeat" may also be an expression of params, e.g. "repeat":"N" for a slider-controlled number of objects (at most 400).
+- More shapes and options: ellipse: x, y, rx, ry, rot (an uncertainty region or a distribution's spread). "trail": seconds on a circle or car draws where it has just been. Operators % && || ! and cond ? a : b also work.
+- YOUR SCENE IS VALIDATED AUTOMATICALLY and rejected if: any name is not a param, def or built-in variable; a function is not in the list; a shape is not in the list; most objects fall outside the world box at t = 0, the middle or the end; nothing moves although duration > 0; a slider changes nothing visible; a {live value} is not a number. Check each of these before you answer.
+- "items" draw in order, later ones on top. Common attributes: "color": accent | warm | good | bad | muted | soft | fg; "alpha" 0 to 1; "fill": true/false; "width" (line px); "dash": true; "show": condition expression; "repeat": 40 or [8,5].
+  circle: x, y, and r (world units) or size (pixels)
+  rect: x, y (centre), w, h, rot (radians)
+  car: x, y, heading (radians, 0 faces +x), len, wid: a top-down vehicle
+  line / arrow: x1, y1, x2, y2
+  path: x and y as expressions of u; drawn for u from "from" (default 0) to "to" (default 1). Use for curves, lanes, trajectories, distributions.
+  text: x, y, "text" (write {expr} inside the text to print a live value), "size": s | m | l, "align": left | center | right
+  axes: "xlabel", "ylabel"
+- Extra functions: rnd(i,seed) a fixed uniform 0-1 number per index, randn(i,seed) a fixed standard normal per index, lerp(a,b,k), smooth(k) eases 0 to 1, hypot(a,b), atan2(y,x), fract(v).
+- What makes a scene good: label the important objects with text items; use color for roles (accent = the thing being explained, warm = the new or active thing, muted and soft = context); show before and after in one animation; give 1 or 2 params that visibly change the outcome; print one live number with {expr}. Limits: 40 items, 24 defs, 1200 instances per item.
+Two scenes at the expected quality:`;
+var CHART_DOC=String.raw`OTHER FIGURE TYPES (only when a scene is the wrong tool):
+1. {"type":"function","title":"...","x":{"label":"...","min":0,"max":2},"y":{"label":"...","min":-2,"max":2},"params":[{"name":"eps","label":"clip range","min":0.05,"max":0.5,"value":0.2}],"curves":[{"label":"clipped","expr":"min(x*A, clip(x,1-eps,1+eps)*A)"}],"try":"what to move and what to notice"}  (y min/max optional)
+2. {"type":"bars","title":"...","labels":["a","b","c"],"params":[...],"series":[{"label":"...","values":[0.2,0.5,0.3]}],"try":"..."}  A series may use "expr" instead of "values"; in it i is the bar index from 0 and n is the number of bars.
+3. {"type":"field","title":"...","x":{"min":-2,"max":2},"y":{"min":-2,"max":2},"params":[...],"u":"-2*x","v":"-2*k*y","try":"..."}  Dots follow the velocity (u,v) at each point (x,y). Use for gradient descent, dynamics, ODEs, flows.
+4. {"type":"diagram","title":"...","nodes":[{"id":"a","label":"max 26 chars","sub":"max 32 chars","col":0,"row":0,"tone":"data|frozen|train|out","detail":"1-2 sentences shown on click"}],"edges":[{"from":"a","to":"b","label":"optional"}]}  Place nodes on a grid: col 0-4 left to right, row 0-3 top to bottom. tone: data = inputs, train = learned in this step, frozen = fixed, out = result.
+5. {"type":"matrix","title":"...","rows":["..."],"cols":["..."],"values":[[1,0],[0,1]],"try":"..."}  or "expr" using i (row index) and j (column index) plus params.
+6. {"type":"steps","title":"...","steps":[{"latex":"...","say":"plain sentence"}]}  A derivation revealed one line at a time.
+EXPRESSIONS may use only: numbers; the variables named above plus your param names; + - * / ^; comparisons < > <= >= == !=; and the functions sin cos tan atan exp log sqrt abs tanh sigmoid relu softplus sign floor ceil round min max pow mod clip(v,lo,hi) step(v) gauss(v,mean,sd) if(cond,a,b). Constants: pi, e. Nothing else exists. Limits: 4 params, 4 curves, 16 bars, 12 nodes, 12 by 12 matrix. Use real numbers from the paper only when they appear in its text; otherwise design a toy that shows the mechanism and say in "try" that it is a toy.`;
+var VIZ_DOC=SCENE_DOC+"\n"+JSON.stringify(EXAMPLE.chapters[0].slides[0].viz)+"\n"+JSON.stringify(EXAMPLE.chapters[0].slides[1].viz)+"\n\n"+CHART_DOC;
+function mapBrief(m){ if(!m) return {}; return {title:m.title,field:m.field,thesis:m.thesis,problem:m.problem,key_idea:m.key_idea,method:(m.method||[]).map(function(x){ return {name:x.name,what:x.what,equations:(x.equations||[]).map(function(q){ return q.latex; })}; }),results:m.results,concepts:(m.concepts||[]).map(function(c){ return c.name; }),glossary:normGloss(m.glossary).map(function(x){ return x.term+" = "+x.full; })}; }
+function normGloss(a){ return (Array.isArray(a)?a:[]).slice(0,60).map(function(x){ return {term:str(x&&x.term,40).trim(),full:str(x&&x.full,120),meaning:str(x&&x.meaning,300)}; }).filter(function(x){ return x.term.length>1; }); }
+function termsBox(s,pos){ var c=cur.course, g=normGloss(c.map&&c.map.glossary), txt=[s.title].concat(s.body||[],[s.paper_link||"",s.check?s.check.q:""]).join(" ");
+  if(!g.length){ if(c.example||!cap.sample||!c.text) return null; var note=el("span",{cls:"note"}), b=el("button",{cls:"btn small",text:"Explain the acronyms in this course"});
+    b.addEventListener("click",function(){ b.disabled=true; note.textContent="Reading the paper for its terms…";
+      cap.sample.json('List EVERY acronym, metric, dataset, model and benchmark name used in this research paper (up to 45). Reply with only a JSON array of {"term": exactly as written in the paper, "full": the full name, "meaning": one plain sentence a newcomer can follow}.\n\nPAPER TEXT:\n'+c.text.slice(0,90000),{modelTier:"default"})
+        .then(function(r){ if(!normGloss(r).length) throw {code:"invalid_json"}; c.map=c.map||{}; c.map.glossary=r; store.save(c,null)["catch"](function(){}); renderSlide(); },function(e){ b.disabled=false; note.textContent=errCopy(e); }); });
+    return el("div",{cls:"row"},[b,note]); }
+  var hits=g.filter(function(x){ var esc=x.term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); try{ return new RegExp("(^|[^A-Za-z0-9])"+esc+"([^A-Za-z0-9]|$)").test(txt); }catch(e){ return false; } }).slice(0,10);
+  if(!hits.length) return null; var lg=el("div",{cls:"legend"}); hits.forEach(function(x){ lg.appendChild(el("b",{text:x.term})); lg.appendChild(el("span",{text:(x.full?x.full+". ":"")+x.meaning})); });
+  return el("div",{cls:"eqn"},[el("span",{cls:"eyebrow",text:"Terms on this slide"}),lg]); }
+function pReader(text){ return "You are the READER agent of a tutoring system. Read the research paper below and return a JSON map of it. The text was extracted from a PDF, so equations may be garbled: rebuild them in LaTeX from the surrounding prose and mark them reconstructed.\n\nLearner: "+LEARNER()+"\n\n"
+ +String.raw`Reply with only this JSON object:
+{"title":"", "authors":"", "field":"", "thesis":"the paper's claim in one sentence a newcomer can follow", "problem":"what was hard before, 2 sentences", "key_idea":"the trick, 2 sentences", "why_it_matters":"1-2 sentences",
+ "contributions":["..."],
+ "method":[{"name":"step name","what":"what happens","why":"why it is needed","equations":[{"latex":"...","meaning":"plain words","reconstructed":false}]}],
+ "results":[{"claim":"...","numbers":"the exact figures from the text","where":"table or section"}],
+ "limitations":["..."],
+ "glossary":[{"term":"FID","full":"Fréchet Inception Distance","meaning":"one plain sentence a newcomer can follow"}],
+ "concepts":[{"name":"concept","level":0,"why_needed":"...","used_where":"which method step uses it"}],
+ "overview":{a "diagram" figure of the whole method, see FIGURES}}
+"concepts" is the prerequisite ladder for THIS learner: 8 to 12 ideas they must understand to follow the paper, ordered from most basic (level 0) to most advanced (level 4), each one building on earlier ones. Leave out anything the learner already knows. Write concept names in full words with any acronym in brackets after, never a bare acronym.
+"glossary" lists EVERY acronym, metric, dataset, model and benchmark name used in the paper (up to 45), with "term" exactly as the paper writes it, its full name, and what it is in one plain sentence. In JSON strings double every backslash.
+
+`+VIZ_DOC+"\n\nPAPER TEXT:\n"+text; }
+function pTeacher(map,group){ return "You are a TEACHER agent in a tutoring system. Several teachers work in parallel; you own the concepts listed below. Turn each into a short run of interactive slides that takes this learner from intuition to the maths to its role in the paper.\n\nLearner: "+LEARNER()
+ +"\n\nPaper map:\n"+JSON.stringify(map)+"\n\nYour concepts:\n"+JSON.stringify(group)
+ +"\n\nFor EACH concept write 2 or 3 slides:\n- Slide 1, intuition: plain words and one concrete example with small numbers. Add a scene that shows the idea happening to concrete objects.\n- Slide 2, the maths: one equation with a full legend, and a scene with at least one slider in which each term of the equation is a visible object or motion (use a function plot only if the equation is literally a curve the learner must read). Include \"search\" queries.\n- Slide 3, the link: \"paper_link\" saying exactly where the paper uses it, plus a \"check\" question that tests understanding, not recall.\nMerge slides 2 and 3 when the concept is simple.\n\n"
+ +SLIDE_DOC+"\n\n"+VIZ_DOC+'\n\nReply with only a JSON array: [{"concept":"name exactly as given","slides":[...]}]'; }
+function pGuide(map,text){ return "You are the GUIDE agent in a tutoring system. The learner has just studied the prerequisite concepts. Write the chapter that walks through the paper itself.\n\nLearner: "+LEARNER()+"\n\nPaper map (from the Reader agent):\n"+JSON.stringify(mapBrief(map))
+ +"\n\nWrite 9 to 14 slides in this order: the problem and why earlier approaches fall short; the key idea in one picture (diagram); one slide per method step, each with its main equation, a legend, and an animated scene that shows what the step does to this paper's actual objects (its inputs, its model parts, its outputs); how the pieces connect at training time and at test time (diagram); the main results as bars using ONLY numbers printed in the paper; what the ablations show. Every slide needs a \"paper_link\" naming the section, equation or table it comes from. Add a \"check\" question on about every third slide. Rebuild garbled equations and mark them reconstructed.\n\n"
+ +SLIDE_DOC+"\n\n"+VIZ_DOC+'\n\nReply with only a JSON object: {"slides":[...]}\n\nPAPER TEXT:\n'+text; }
+function pSkeptic(map,text){ return "You are the SKEPTIC agent in a tutoring system. Your job is to make the learner a critical reader of this paper.\n\nLearner: "+LEARNER()+"\n\nPaper map:\n"+JSON.stringify(mapBrief(map))
+ +'\n\nReply with only a JSON object {"doubts":[...],"quiz":[...],"next":[...]} where:\n- "doubts": 5 to 8 slides. Each names ONE specific caveat, hidden assumption, unfair comparison, or limit on what the headline numbers mean, grounded in a sentence or number from the paper text. Say what a careful reader should check. No generic complaints.\n- "quiz": 6 to 8 slides, each with an empty-ish body and a "check" question that requires connecting two ideas from the paper.\n- "next": 5 items {"label":"what to read or watch next and why, one sentence","q":"a web search query that finds it"}, ordered from most useful.\n\n'
+ +SLIDE_DOC+"\n\nPAPER TEXT:\n"+text; }
+
+/* ============ build orchestration ============ */
+var B=null;
+function addTask(id,label,desc,make){ B.tasks.push({id:id,label:label,desc:desc,make:make,state:"waiting",chars:0,err:"",result:null,ctl:null}); }
+function renderBoard(){ var box=$("agents"); box.textContent=""; B.tasks.forEach(function(t){ var st=t.state==="waiting"?"waiting":t.state==="running"?(t.note||(t.chars?"writing · "+t.chars+" chars":"thinking…")):t.state==="done"?"done":t.err;
+    box.appendChild(el("div",{cls:"agent "+t.state},[el("span",{cls:"dot"}),el("div",null,[el("b",{text:t.label}),el("small",{text:t.desc})]),el("span",{cls:"st",text:st})])); });
+  var failed=B.tasks.some(function(t){ return t.state==="failed"; }), running=B.tasks.some(function(t){ return t.state==="running"; }), ready=B.map&&B.tasks.filter(function(t){ return t.state==="done"; }).length>=2;
+  $("retryBtn").hidden=!failed||running; $("stopBtn").hidden=!running; $("openPartial").hidden=!(ready&&!running&&failed); }
+function runTask(t){ t.state="running"; t.chars=0; t.err=""; t.ctl=new AbortController(); renderBoard(); var last=0;
+  return cap.sample.json(t.make(),{modelTier:B.tier,signal:t.ctl.signal,onText:function(u){ t.chars=u.text.length; var now=Date.now(); if(now-last>700){ last=now; renderBoard(); } }})
+    .then(function(r){ t.result=r; return repairFigures(t).then(function(){ t.state="done"; renderBoard(); }); },function(e){ t.state="failed"; t.err=errCopy(e); t.code=e&&e.code; renderBoard(); }); }
+function pool(fns,n){ var i=0; var worker=function(){ if(i>=fns.length||B.stopped) return Promise.resolve(); var f=fns[i++]; return f().then(worker); }; var ws=[]; for(var k=0;k<n;k++) ws.push(worker()); return Promise.all(ws); }
+function advance(){ B.stopped=false; var rd=B.tasks[0], first=Promise.resolve();
+  if(rd.state!=="done") first=runTask(rd).then(function(){ if(rd.state!=="done") return; var m=rd.result||{}; if(!Array.isArray(m.concepts)||!m.concepts.length){ rd.state="failed"; rd.err="The Reader returned no concept list. Retry."; return; }
+      m.concepts=m.concepts.slice(0,12); B.map=m; $("buildTitle").textContent="Building: "+str(m.title,90);
+      for(var k=0;k<m.concepts.length;k+=3) (function(group,ix){ addTask("teach"+ix,"Teacher "+(ix+1),group.map(function(c){ return str(c&&c.name,40); }).join(" · "),function(){ return pTeacher(mapBrief(B.map),group); }); })(m.concepts.slice(k,k+3),k/3);
+      addTask("guide","Guide","Walks through the paper step by step",function(){ return pGuide(B.map,B.text); });
+      addTask("skeptic","Skeptic","What to doubt, self-test, what to read next",function(){ return pSkeptic(B.map,B.text); }); });
+  return first.then(function(){ renderBoard(); if(rd.state!=="done") return; var todo=B.tasks.filter(function(t){ return t.state!=="done"; });
+    return pool(todo.map(function(t){ return function(){ return runTask(t); }; }),2).then(function(){ renderBoard();
+      if(B.tasks.every(function(t){ return t.state==="done"; })) finish(); else $("buildMsg").textContent=B.stopped?"Stopped. Retry to continue from where it stopped.":"Some agents failed. Retry them, or open what is ready."; }); }); }
+function assemble(){ var m=B.map, chapters=[], done=function(id){ var t=B.tasks.filter(function(x){ return x.id===id; })[0]; return t&&t.state==="done"?t.result:null; };
+  chapters.push({title:"The big picture",slides:normSlides([
+    {title:str(m.title,160),body:[str(m.thesis,600),str(m.problem,700),str(m.key_idea,700)]},
+    {title:"How the method fits together",body:[str(m.why_it_matters,600)||"The whole method in one diagram."],viz:m.overview},
+    {title:"What you will learn first",body:["Before the paper itself, the course builds these ideas in order: "+m.concepts.map(function(c){ return str(c&&c.name,60); }).join(", ")+"."]}])});
+  B.tasks.forEach(function(t){ if(t.id.indexOf("teach")!==0||t.state!=="done") return; (Array.isArray(t.result)?t.result:[]).forEach(function(c){ var sl=normSlides(c&&c.slides); if(sl.length) chapters.push({title:str(c.concept,70)||"Concept",slides:sl}); }); });
+  var g=done("guide"); if(g){ var gs=normSlides(g.slides); if(gs.length) chapters.push({title:"The paper, step by step",slides:gs}); }
+  var sk=done("skeptic"); if(sk){ var d=normSlides(sk.doubts), q=normSlides(sk.quiz); if(d.length) chapters.push({title:"What to doubt",slides:d}); if(q.length) chapters.push({title:"Self-test",slides:q});
+    if(Array.isArray(sk.next)&&sk.next.length) chapters.push({title:"Where to go next",slides:normSlides([{title:"Read and watch next",body:["Each link opens a web search, so it cannot be a dead or invented address."],links:sk.next}])}); }
+  return {id:B.id,title:str(m.title,160)||"Untitled paper",created:new Date().toISOString().slice(0,10),map:m,chapters:chapters,text:B.text}; }
+function finish(){ var c=assemble(); store.save(c,B.text).then(renderLib,function(){ $("buildMsg").textContent="The course was built but could not be saved."; }); openCourse(c); }
+
+/* ============ paper intake ============ */
+var paper={text:"",name:""};
+function setPaper(text,name){ paper.text=text.replace(/\u0000/g,"").trim(); paper.name=name; var n=paper.text.length, ok=n>1500;
+  if(name) $("fileNote").textContent=ok?name+" · "+n.toLocaleString()+" characters read"+(n>150000?" (only the first 150,000 are used; that usually drops references and late appendices)":""):"Very little text could be read from that file. If it is a scanned PDF, paste the text instead.";
+  $("buildBtn").disabled=!(ok&&cap.sample); $("buildNote").textContent=!cap.sample?"Choose a model in Settings first.":ok?"Ready.":"Choose a paper first."; }
+function readFile(f){ if(!f) return; $("fileNote").textContent="Reading "+f.name+"…";
+  if(/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ if(!window.pdfjsLib){ $("fileNote").textContent="The PDF reader did not load. Paste the paper's text instead."; return; }
+    f.arrayBuffer().then(function(buf){ return pdfjsLib.getDocument({data:buf}).promise; }).then(function(doc){ var out="", p=1, n=Math.min(doc.numPages,80);
+      var nextPage=function(){ if(p>n||out.length>190000) return out; return doc.getPage(p++).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ tc.items.forEach(function(it){ out+=str(it.str,2000)+(it.hasEOL?"\n":" "); }); out+="\n\n"; $("fileNote").textContent="Reading page "+(p-1)+" of "+n+"…"; return nextPage(); }); };
+      return nextPage(); }).then(function(t){ setPaper(t,f.name); },function(){ $("fileNote").textContent="That PDF could not be read. Paste the paper's text instead."; });
+  } else f.text().then(function(t){ setPaper(t,f.name); },function(){ $("fileNote").textContent="That file could not be read."; }); }
+
+/* ============ wiring ============ */
+$("drop").addEventListener("click",function(){ $("file").click(); });
+$("drop").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change",function(){ readFile($("file").files[0]); });
+["dragenter","dragover"].forEach(function(n){ $("drop").addEventListener(n,function(e){ e.preventDefault(); $("drop").classList.add("over"); }); });
+["dragleave","drop"].forEach(function(n){ $("drop").addEventListener(n,function(e){ e.preventDefault(); $("drop").classList.remove("over"); }); });
+$("drop").addEventListener("drop",function(e){ readFile(e.dataTransfer&&e.dataTransfer.files[0]); });
+$("pasteToggle").addEventListener("click",function(){ $("paste").hidden=!$("paste").hidden; });
+$("paste").addEventListener("input",function(){ setPaper($("paste").value,"Pasted text"); });
+$("openExample").addEventListener("click",function(){ openCourse(EXAMPLE); });
+$("goHome").addEventListener("click",function(){ if(B&&B.tasks.some(function(t){ return t.state==="running"; })){ show("build"); return; } show("home"); renderLib(); });
+$("prev").addEventListener("click",function(){ go(-1); }); $("next").addEventListener("click",function(){ go(1); });
+document.addEventListener("keydown",function(e){ if($("deck").hidden) return; var t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT") return; if(e.key==="ArrowRight") go(1); else if(e.key==="ArrowLeft") go(-1); });
+$("buildBtn").addEventListener("click",function(){ if(!cap.sample||paper.text.length<1500) return;
+  B={id:Date.now().toString(36),text:paper.text.slice(0,150000),tier:$("tier").value,tasks:[],map:null,stopped:false};
+  addTask("reader","Reader","Maps the paper: claim, method, equations, numbers, prerequisite concepts",function(){ return pReader(B.text); });
+  $("buildTitle").textContent="Building your course"; $("buildMsg").textContent="Agents show \"thinking\" for up to a minute before they start writing."; show("build"); renderBoard(); advance(); });
+$("stopBtn").addEventListener("click",function(){ if(!B) return; B.stopped=true; B.tasks.forEach(function(t){ if(t.state==="running"&&t.ctl) t.ctl.abort(); }); });
+$("retryBtn").addEventListener("click",function(){ if(B) advance(); });
+$("openPartial").addEventListener("click",function(){ if(B&&B.map) finish(); });
+
+/* ============ capabilities ============ */
+(function(){ var C=window.claude, use=function(n){ try{ return C&&C.use?C.use(n).then(function(v){ return v; },function(){ return null; }):Promise.resolve(null); }catch(e){ return Promise.resolve(null); } };
+  if(window.pdfjsLib){ try{ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }catch(e){} }
+  renderLib();
+  use("desktop").then(function(d){ if(!d) return;
+    try{ if(d.dock&&d.dock.setIcon){ var ic=document.createElement("canvas"); ic.width=ic.height=256; var q=ic.getContext("2d"); q.fillStyle="#0b57d0"; q.beginPath(); q.arc(128,128,128,0,6.2832); q.fill();
+        q.fillStyle="#ffffff"; q.fillRect(62,70,58,116); q.fillRect(136,70,58,116); q.fillStyle="#0b57d0"; q.fillRect(74,92,34,8); q.fillRect(74,112,34,8); q.fillRect(74,132,34,8); q.fillRect(148,92,34,8); q.fillRect(148,112,34,8); q.fillRect(148,132,24,8);
+        d.dock.setIcon(ic.toDataURL("image/png"))["catch"](function(){}); } }catch(e){}
+    if(!d.install) return; d.install.state().then(function(st){ if(st!=="available") return; var b=$("installBtn"); b.hidden=false;
+      b.addEventListener("click",function(){ d.install.request().then(function(r){ if(r==="installed") b.hidden=true; },function(){}); }); },function(){}); });
+  use("tts").then(function(t){ cap.tts=t; if(t){ try{ t.onLine(function(e){ var m=/^g(\d+)_(\d+)$/.exec(String(e&&e.id||"")); if(m&&VO.on&&VO.mode==="tts"&&+m[1]===VO.gen){ VO.posAt=performance.now(); voLine(+m[2],VO.gen); } });
+      t.onPosition(function(e){ if(!VO.on||VO.mode!=="tts"||!e||e.id!=="g"+VO.gen+"_"+VO.idx) return; VO.posAt=performance.now(); var x=e.ms/1000; if(Math.abs(x-VO.el0)>.25) VO.el0=x; }); }catch(e){} } voFill(); });
+  use("downloads").then(function(d){ cap.downloads=d; });
+  use("voice").then(function(v){ cap.voice=v; if(v&&v.list) v.list().then(function(l){ VO.ev=Array.isArray(l)?l.slice(0,12):[]; voFill(); },noop); });
+  use("sample").then(function(s){ cap.sample=s; setPaper(paper.text,paper.name); if(!s) $("buildNote").textContent="Choose a model in Settings first. The example deck works without one."; });
+  Promise.all([use("db"),use("user")]).then(function(r){ var db=r[0], user=r[1]; if(!db||!user||!user.id) return;
+    return user.id().then(function(id){ if(!id) return; store.col=db.collection("data/users/"+id); renderLib(); }); })["catch"](function(){});
+})();
+</script>
+</body>
+</html>
