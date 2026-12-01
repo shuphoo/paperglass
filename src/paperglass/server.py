@@ -118,8 +118,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, b"Not found", "text/plain")
         except LLMError as err:
             self._fail(err)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except ConnectionError:
+            pass  # the window went away mid-answer
         except Exception as err:  # never take the server down for one bad request
             self._fail(LLMError("local", f"Paperglass hit an internal error: {type(err).__name__}: {err}", 500))
 
