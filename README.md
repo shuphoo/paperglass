@@ -18,9 +18,17 @@ It runs on your own computer, in a small glass-style window, with the model you 
   <img src="docs/img/slide.png" alt="A Paperglass slide: explanation, equation, an animated vector field with a slider, and the voice controls" width="720">
 </p>
 
+## Quick start
+
+1. Install [Python](https://www.python.org/downloads/) 3.10 or newer (on Windows, tick **Add python.exe to PATH** in the installer) and [Git](https://git-scm.com/downloads).
+2. Open a terminal (PowerShell on Windows, Terminal on macOS) and run the install command below.
+3. Run `paperglass`. A window opens with a welcome screen.
+4. Press **Open the example deck** to try the figures and the voice without any key.
+5. To build a course from your own paper, open **Settings** and add a model key (see [Choose a model](#choose-a-model)), then drop in a PDF.
+
 ## Install
 
-Paperglass needs Python 3.9 or newer and a Chromium-family browser (Edge, Chrome or Brave) for its window.
+Paperglass needs Python 3.9 or newer (3.10 or newer for the built-in narrator voice), Git, and a Chromium-family browser (Edge, Chrome or Brave) for its window. Windows already has Edge.
 
 ```bash
 pip install "git+https://github.com/shuphoo/paperglass"
@@ -32,7 +40,14 @@ To use Claude as the model, install the Claude extra instead:
 pip install "paperglass[claude] @ git+https://github.com/shuphoo/paperglass"
 ```
 
-The core package has no dependencies. No admin rights are needed.
+The core package has no dependencies. No admin rights are needed. If you skip the Claude extra and pick Claude in Settings later, Paperglass installs it for you when you press Save.
+
+To update to the newest version, or to remove it:
+
+```bash
+pip install --upgrade --force-reinstall "git+https://github.com/shuphoo/paperglass"
+pip uninstall paperglass
+```
 
 ## Run
 
@@ -74,6 +89,14 @@ Open **Settings** in the window, or set environment variables before starting.
 | **Ollama, LM Studio (local)** | Provider "OpenAI-compatible", server address `http://localhost:11434/v1`, no key, type the model name. | `PAPERGLASS_PROVIDER=openai`, `OPENAI_BASE_URL`, `PAPERGLASS_MODEL` |
 | **OpenRouter and others** | Provider "OpenAI-compatible", their server address and key. | same as above |
 
+Where to get a key:
+
+- **Claude:** sign in at [console.anthropic.com](https://console.anthropic.com), add credit under Billing, then create a key under API Keys. It starts with `sk-ant-`. A Claude.ai chat subscription does not include API access; the API is billed separately.
+- **OpenAI:** create a key at [platform.openai.com](https://platform.openai.com) under API keys.
+- **Ollama:** install [Ollama](https://ollama.com), run `ollama pull <model>`, and use the settings in the table. No key and no cost, but see the note on small models below.
+
+Paste the key into **Settings → API key** and press **Save**. The key is stored in `~/.paperglass/config.json` on your computer and is sent only to the provider you chose.
+
 A build sends the paper's text (up to 150,000 characters) to the model about 6 to 14 times, so it costs real money on paid APIs. Small local models with short context windows will struggle with full papers.
 
 With Claude, Paperglass turns on Anthropic's server-side fallback, so a request that one model declines is retried on another model automatically.
@@ -87,6 +110,8 @@ Every slide has four buttons: **Play**, **Pause**, **Mute** and **Record**.
 - **Mute** keeps the captions and the synced animation, without sound.
 - **Record** saves a 1280×720 video of the figure with the slide title and captions.
 
+Next to the buttons are two menus: the **voice** and the **speed** (0.8× to 1.5×, the pitch stays the same). Both are remembered.
+
 Three kinds of voice are available:
 
 | Voice | Setup | In recordings |
@@ -96,6 +121,33 @@ Three kinds of voice are available:
 | **Your browser's voices** | Nothing. A fallback if the narrator cannot be installed. | Captions only, no sound |
 
 The built-in narrator needs no key and costs nothing. It makes speech at roughly the speed of talking on a laptop processor, so the first time a slide is read there is a short wait before it starts and there can be pauses between lines. Spoken lines are cached on disk, so a replay starts at once, and an ElevenLabs line you have heard is not paid for again. The narrator needs Python 3.10 or newer.
+
+### Setting up an ElevenLabs voice (optional)
+
+ElevenLabs voices start faster and sound more natural than the built-in narrator, but need an account.
+
+1. Create an account at [elevenlabs.io](https://elevenlabs.io).
+2. Open **Developers → API Keys** and create a key. Leave **Restrict Key** off, or if you restrict it, allow **Text to Speech** and set **Voices** to **Read**.
+3. Copy the key when it is shown. It starts with `sk_` and is shown only once. The shorter "key ID" in the list is not the key.
+4. In Paperglass, open **Settings**, paste it into **ElevenLabs API key**, type a **Voice name**, and press **Save**.
+5. Open a slide. The voice appears at the top of the voice menu.
+
+The voice name must match a voice in your ElevenLabs account (**Voices → My Voices**). On the free ElevenLabs plan, voices added from the Voice Library (such as Rowan) cannot be used through a key; ElevenLabs answers with error 402. Use one of ElevenLabs' own default voices instead, for example `George`, or upgrade the plan. ElevenLabs charges about one credit per character spoken, and the free plan has a monthly credit allowance, so check their pricing page for current numbers. Lines you have already heard are replayed from disk and cost nothing.
+
+If something is wrong with the key or the voice name, Paperglass says why in a small message at the bottom of the window.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `paperglass` is not recognised | Run `python -m paperglass` instead. |
+| `pip` is not recognised | Python is not on your PATH. Reinstall Python with **Add python.exe to PATH** ticked, or use `python -m pip install ...`. |
+| `git` is not recognised during install | Install Git, close the terminal, open a new one and try again. |
+| The window asks which model should write your courses | Open **Settings** and add a model key. |
+| "Preparing the voice…" for a long time | The built-in narrator is computing speech on your processor. The first Play also downloads its voice (about 205 MB). Plug in the charger, wait for the first line, or set up an ElevenLabs voice. |
+| The ElevenLabs voice is missing from the menu | Read the message at the bottom of the window. The usual causes are a restricted key, the key ID pasted instead of the key, or a voice name that is not in your account. |
+| "ElevenLabs returned an error (402)" | That voice is not available on your ElevenLabs plan. Change the voice name in Settings. |
+| The page looks old after an update | Close the window and run `paperglass` again. |
 
 ## How it works
 
@@ -136,7 +188,7 @@ The server listens on `127.0.0.1` only, checks the request's host, and requires 
 
 ## Status
 
-Version 0.1.0. What has been checked: the server tests pass, and the home screen, settings sheet and example slides render correctly in Edge. The built-in narrator has been run through the local server on one Windows laptop. What has not been run end to end yet: a full course build against a real model API, and ElevenLabs narration. Expect rough edges there, and please open an issue with what you see.
+Version 0.1.0. What has been checked: the server tests pass, and the home screen, settings sheet and example slides render correctly in Edge. The built-in narrator has been run through the local server on one Windows laptop. What has not been confirmed end to end yet: a full course build against a real model API, ElevenLabs narration, the Pause button and speed menu with every kind of voice, and recording with sound. Expect rough edges there, and please open an issue with what you see.
 
 ## Development
 
