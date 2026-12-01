@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235ac8fa'/%3E%3Cstop offset='.55' stop-color='%230071e3'/%3E%3Cstop offset='1' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 16h16l8 8v24H20z' fill='%23fff' fill-opacity='.92'/%3E%3Cpath d='M25 30h14M25 36h14M25 42h9' stroke='%230071e3' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Paperglass</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Shantell+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&family=Shantell+Sans:wght@400;500;700&display=swap">
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'local'}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -222,7 +222,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
 .voice .note:empty,.voice .captions:empty{display:none}
 
 /* ---- intro ---- */
-.intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;font-family:var(--ui);color:#fff;transition:opacity .5s ease;
+.intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;font-family:"Bricolage Grotesque",var(--ui);color:#fff;transition:opacity .5s ease;
   background:radial-gradient(60% 55% at 14% 14%,#3a7bff 0%,transparent 62%),radial-gradient(55% 52% at 88% 18%,#b14dff 0%,transparent 62%),radial-gradient(60% 60% at 74% 92%,#ff5fa2 0%,transparent 62%),radial-gradient(52% 52% at 12% 92%,#12c2b0 0%,transparent 62%),#0a0a14}
 .intro.out{opacity:0;pointer-events:none}
 .intro .card{width:min(780px,100%);padding:clamp(28px,6vw,68px);border-radius:40px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.42);
@@ -230,10 +230,10 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
   display:flex;flex-direction:column;gap:18px;align-items:flex-start;position:relative;overflow:hidden}
 .intro .card::before{content:"";position:absolute;left:-20%;right:-20%;top:-60%;height:90%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.28),transparent);pointer-events:none}
 .intro .kicker{font-size:.95rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.85;position:relative}
-.intro h1{position:relative;margin:0;font-size:clamp(3.2rem,10vw,6.4rem);font-weight:800;letter-spacing:-.045em;line-height:1.18;padding-bottom:.06em;color:#fff;
+.intro h1{position:relative;margin:0;font-size:clamp(3.2rem,10vw,6.4rem);font-weight:700;letter-spacing:-.03em;line-height:1.18;padding-bottom:.06em;color:#fff;
   background:linear-gradient(100deg,#fff 0%,#fff 38%,#bfe3ff 46%,#ffd3f3 54%,#fff 62%,#fff 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sheen 5s ease-in-out infinite}
 @keyframes sheen{0%,20%{background-position:100% 0}80%,100%{background-position:0 0}}
-.intro .lede{position:relative;margin:0;font-size:clamp(1.2rem,2.6vw,1.6rem);font-weight:700;letter-spacing:-.02em;line-height:1.3;max-width:26ch;color:#fff}
+.intro .lede{position:relative;margin:0;font-size:clamp(1.2rem,2.6vw,1.6rem);font-weight:600;letter-spacing:-.01em;line-height:1.3;max-width:28ch;color:#fff}
 .intro .sub{position:relative;margin:0;font-size:1.02rem;font-weight:500;line-height:1.55;max-width:52ch;color:rgba(255,255,255,.9)}
 .intro .chips{position:relative;display:flex;flex-wrap:wrap;gap:10px}
 .intro .chips span{font-size:.92rem;font-weight:700;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
