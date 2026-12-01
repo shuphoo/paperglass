@@ -869,7 +869,7 @@ function ensureNarr(s){ var sig=sigOf(s); if(s.narr&&s.narr.sig===sig&&Array.isA
   return cap.sample.json(pNarr(s),{modelTier:"default"}).then(function(r){ var l=normNarr(r); if(!l.length) throw {code:"invalid_json"}; s.narr={sig:sig,lines:l}; store.save(cur.course,null)["catch"](noop); return l; }); }
 
 function voVoices(){ var out=[]; if(cap.voice) (VO.ev||[]).forEach(function(v){ out.push({id:"e:"+str(v.id,80),label:str(v.name,60)}); }); if(cap.tts) ["buttery","airy","glassy","rounded"].forEach(function(v){ out.push({id:"c:"+v,label:"Narrator · "+v.charAt(0).toUpperCase()+v.slice(1)}); });
-  try{ if(window.speechSynthesis){ var all=speechSynthesis.getVoices()||[], nm=function(v){ return str(v.name,60).replace(/^(Microsoft|Google) /,""); },
+  try{ if(window.speechSynthesis){ var nat=function(v){ return /natural|neural/i.test(v.name)?0:1; }, all=(speechSynthesis.getVoices()||[]).slice().sort(function(a,b){ return nat(a)-nat(b); }), nm=function(v){ return str(v.name,60).replace(/^(Microsoft|Google) /,"").replace(/ Online \(Natural\).*$/," · natural"); },
       gb=all.filter(function(v){ return /^en[-_]GB/i.test(v.lang); }).slice(0,8), en=all.filter(function(v){ return /^en/i.test(v.lang)&&!/^en[-_]GB/i.test(v.lang); }).slice(0,6);
     gb.forEach(function(v){ out.push({id:"b:"+v.name,label:"British · "+nm(v)}); }); en.forEach(function(v){ out.push({id:"b:"+v.name,label:"English · "+nm(v)}); });
     out.push({id:"b:",label:"System voice"}); } }catch(e){}
