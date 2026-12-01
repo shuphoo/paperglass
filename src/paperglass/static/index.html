@@ -869,7 +869,10 @@ function ensureNarr(s){ var sig=sigOf(s); if(s.narr&&s.narr.sig===sig&&Array.isA
   return cap.sample.json(pNarr(s),{modelTier:"default"}).then(function(r){ var l=normNarr(r); if(!l.length) throw {code:"invalid_json"}; s.narr={sig:sig,lines:l}; store.save(cur.course,null)["catch"](noop); return l; }); }
 
 function voVoices(){ var out=[]; if(cap.voice) (VO.ev||[]).forEach(function(v){ out.push({id:"e:"+str(v.id,80),label:str(v.name,60)}); }); if(cap.tts) ["buttery","airy","glassy","rounded"].forEach(function(v){ out.push({id:"c:"+v,label:"Narrator · "+v.charAt(0).toUpperCase()+v.slice(1)}); });
-  try{ (window.speechSynthesis?speechSynthesis.getVoices():[]).forEach(function(v){ if(/^en[-_]GB/i.test(v.lang)&&out.length<12) out.push({id:"b:"+v.name,label:"British · "+str(v.name,60).replace(/^(Microsoft|Google) /,"")}); }); }catch(e){}
+  try{ if(window.speechSynthesis){ var all=speechSynthesis.getVoices()||[], nm=function(v){ return str(v.name,60).replace(/^(Microsoft|Google) /,""); },
+      gb=all.filter(function(v){ return /^en[-_]GB/i.test(v.lang); }).slice(0,8), en=all.filter(function(v){ return /^en/i.test(v.lang)&&!/^en[-_]GB/i.test(v.lang); }).slice(0,6);
+    gb.forEach(function(v){ out.push({id:"b:"+v.name,label:"British · "+nm(v)}); }); en.forEach(function(v){ out.push({id:"b:"+v.name,label:"English · "+nm(v)}); });
+    out.push({id:"b:",label:"System voice"}); } }catch(e){}
   return out; }
 function voFill(){ var u=VO.ui, list=voVoices(); VO.voice=list.some(function(v){ return v.id===VO.pref; })?VO.pref:(list.length?list[0].id:""); if(!u) return;
   u.sel.textContent=""; list.forEach(function(v){ u.sel.appendChild(el("option",{value:v.id,text:v.label})); }); u.sel.hidden=!list.length; u.sel.value=VO.voice; }
@@ -879,7 +882,7 @@ function voUI(){ var u=VO.ui; if(!u) return; u.play.disabled=VO.on&&!VO.paused; 
   var r=!!VO.rec||VO.wantRec; setIcon(u.rec,r?"stop":"rec"); u.rec.classList.toggle("live",r); u.rec.setAttribute("aria-label",r?"Stop recording":"Record this figure as a video"); u.rec.title=r?"Stop recording":"Record this figure as a video"; u.again.hidden=!VO.last; }
 function voCaption(){ var u=VO.ui; if(!u) return; u.cap.textContent=""; VO.lines.forEach(function(l,i){ u.cap.appendChild(el("p",{cls:i===VO.idx?"now":"rest",text:l.say})); }); }
 function voSay(t){ if(VO.ui) VO.ui.msg.textContent=t; }
-function voHalt(keepTts){ cancelAnimationFrame(VO.raf); try{ if(!keepTts&&VO.mode==="tts"&&cap.tts&&cap.tts.active()) cap.tts.stop()["catch"](noop); }catch(e){} try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e2){} VO.uts=[]; if(VO.asrc){ var s0=VO.asrc; VO.asrc=null; try{ s0.onended=null; s0.stop(); }catch(e3){} } }
+function voHalt(keepTts){ cancelAnimationFrame(VO.raf); try{ if(!keepTts&&VO.mode==="tts"&&cap.tts&&cap.tts.active()) cap.tts.stop()["catch"](noop); }catch(e){} try{ if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending||speechSynthesis.paused)){ speechSynthesis.cancel(); VO.cut=Date.now(); } }catch(e2){} VO.uts=[]; if(VO.asrc){ var s0=VO.asrc; VO.asrc=null; try{ s0.onended=null; s0.stop(); }catch(e3){} } }
 function stCtx(){ if(!VO.actx){ var AC=window.AudioContext||window.webkitAudioContext; VO.actx=new AC(); } if(VO.actx.state==="suspended") VO.actx.resume(); return VO.actx; }
 function stGet(text,voice){ var key=voice+"|"+text; VO.abuf=VO.abuf||{}; if(!VO.abuf[key]){ VO.abuf[key]=cap.voice.speak(text,voice).then(function(ab){ return stCtx().decodeAudioData(ab); }); VO.abuf[key]["catch"](function(){ delete VO.abuf[key]; }); } return VO.abuf[key]; }
 function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2); if(g!==VO.gen) return; if(k>=L.length){ voDone(); return; } VO.hold=true;
@@ -909,11 +912,14 @@ function voFail(e){ var c=e&&e.code, r=e&&e.reason, i=Math.max(0,VO.idx);
 function voBegin(i){ var g=++VO.gen, L=VO.lines, id=VO.voice, mode=voMode(); voHalt(mode==="tts"); VO.mode=mode; VO.on=true; VO.paused=false; VO.idx=-1; VO.posAt=0; VO.hold=false; voLine(i,g);
   if(mode==="studio") stPlay(i,g);
   if(mode==="tts"){ try{ cap.tts.speak(L.slice(i).map(function(l,k){ return {text:l.say,id:"g"+g+"_"+(i+k)}; }),{voice:id.slice(2),language:"en-GB"}).then(function(){ if(g===VO.gen) voDone(); },function(e){ if(g===VO.gen) voFail(e); }); }catch(e){ voFail({code:"unavailable"}); return; } }
-  else if(mode==="browser"){ try{ var vv=speechSynthesis.getVoices().filter(function(v){ return v.name===id.slice(2); })[0];
-      L.slice(i).forEach(function(l,k){ var ut=new SpeechSynthesisUtterance(l.say); if(vv) ut.voice=vv; ut.lang="en-GB";
-        ut.onstart=function(){ voLine(i+k,g); }; if(i+k===L.length-1) ut.onend=function(){ if(g===VO.gen) voDone(); };
-        ut.onerror=function(ev){ if(g===VO.gen&&ev&&ev.error!=="canceled"&&ev.error!=="interrupted") voFail({code:"unavailable"}); };
-        VO.uts.push(ut); speechSynthesis.speak(ut); }); }catch(e3){ voFail({code:"unavailable"}); return; } }
+  else if(mode==="browser"){ var heard=false, wait=Math.max(0,150-(Date.now()-(VO.cut||0)));
+    setTimeout(function(){ if(g!==VO.gen) return; try{ var vv=id.length>2?speechSynthesis.getVoices().filter(function(v){ return v.name===id.slice(2); })[0]:null; try{ speechSynthesis.resume(); }catch(e4){}
+      L.slice(i).forEach(function(l,k){ var ut=new SpeechSynthesisUtterance(l.say); if(vv){ ut.voice=vv; ut.lang=vv.lang; }
+        ut.onstart=function(){ heard=true; voLine(i+k,g); }; if(i+k===L.length-1) ut.onend=function(){ if(g===VO.gen) voDone(); };
+        ut.onerror=function(ev){ if(g===VO.gen&&ev&&ev.error!=="canceled"&&ev.error!=="interrupted") voFail({code:"unavailable",message:ev.error}); };
+        VO.uts.push(ut); speechSynthesis.speak(ut); }); }catch(e3){ voFail({code:"unavailable"}); } },wait);
+    setTimeout(function(){ if(g===VO.gen&&VO.on&&!VO.paused&&!heard) voFail({code:"unavailable",message:"the browser voice did not start; try another voice in the menu"}); },wait+6000); }
+  else if(!VO.muted) voSay("No voice is available in this window. Showing captions only.");
   VO.lastTs=0; VO.raf=requestAnimationFrame(voTick); voUI(); }
 function voPlay(){ var u=VO.ui, s=VO.slide; if(!u||!s) return; VO.auto=true;
   if(VO.on&&VO.paused){ if(voMode()!==VO.mode){ voBegin(Math.max(0,VO.idx)); return; } VO.paused=false; VO.lastTs=0;
