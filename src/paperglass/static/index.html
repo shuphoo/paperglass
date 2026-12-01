@@ -315,7 +315,6 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
       o=el("div",{"class":"intro",role:"dialog","aria-modal":"true","aria-label":"Welcome to Paperglass"},[el("div",{"class":"card"},[
         el("span",{"class":"kicker",text:"Welcome to"}), el("h1",{text:"Paperglass"}),
         el("p",{"class":"lede",text:"Read any paper like someone is teaching it to you."}),
-        el("p",{"class":"sub",text:"Drop in a research paper. A small team of agents turns it into a course you can play with: plain explanations, typeset equations, figures that move, and a voice that stays in step."}),
         el("div",{"class":"chips"},[chip("From the basics up"),chip("Figures that move"),chip("A voice in step"),chip("Your model, your machine")]), go])]);
     var close=function(){ if(o.classList.contains("out")) return; o.classList.add("out"); setTimeout(function(){ o.remove(); },550); try{ sessionStorage.setItem("pg-intro","1"); }catch(e){} after(); };
     go.addEventListener("click",close); o.addEventListener("keydown",function(e){ if(e.key==="Escape") close(); });
