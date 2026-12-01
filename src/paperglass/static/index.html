@@ -189,6 +189,7 @@ dialog.pg{border:1px solid var(--edge);border-radius:26px;padding:24px;width:min
 dialog.pg::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 dialog.pg form{display:flex;flex-direction:column;gap:12px}
 dialog.pg label.f{flex:none}
+dialog.pg{font-family:var(--ui)}
 
 /* ---- app chrome: Apple-style type, clearer glass, graphite and iridescent accents ---- */
 :root{--ui:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;--ink:#1d1d1f;--on-ink:#ffffff;--hi:rgba(255,255,255,.65);
@@ -284,7 +285,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
     prov.value=c.provider==="openai"?"openai":"claude"; base.value=c.base_url||""; model.value=c.model||""; vname.value=c.voice||"Rowan";
     key.placeholder=c.has_key?"saved (leave empty to keep it)":"paste your API key"; vkey.placeholder=c.has_voice_key?"saved (leave empty to keep it)":"optional: ElevenLabs API key";
     var sync=function(){ var cl=prov.value==="claude"; baseRow.hidden=cl; model.placeholder=cl?"claude-opus-5-5 (default)":"model name, for example the one your server lists";
-      hint.textContent=cl?(c.claude_sdk?"Leave the key empty if ANTHROPIC_API_KEY is already set on this computer.":"Claude needs one extra install first:  pip install \"paperglass[claude]\"  then start Paperglass again."):"For a local server such as Ollama, use http://localhost:11434/v1 and leave the key empty."; };
+      hint.textContent=cl?(c.claude_sdk?"Leave the key empty if ANTHROPIC_API_KEY is already set on this computer.":"Claude support is not installed yet. Press Save and Paperglass installs it for you (about a minute)."):"For a local server such as Ollama, use http://localhost:11434/v1 and leave the key empty."; };
     prov.addEventListener("change",sync); sync();
     var form=el("form",{method:"dialog"},[el("h3",{text:first?"Welcome. Choose the model that writes your courses":"Settings"}),
       field("Model provider",prov), field("API key",key), baseRow, field("Model",model), hint,
@@ -295,7 +296,12 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
     cancel.addEventListener("click",function(){ dlg.close(); dlg.remove(); });
     form.addEventListener("submit",function(ev){ ev.preventDefault(); save.disabled=true;
       api("/api/config",{method:"POST",body:JSON.stringify({provider:prov.value,api_key:key.value,base_url:prov.value==="openai"?base.value:"",model:model.value,voice_key:vkey.value,voice:vname.value})})
-        .then(function(r){ if(!r.ok) throw 0; location.reload(); })["catch"](function(){ save.disabled=false; msg.textContent="Could not save. Is Paperglass still running?"; }); });
+        .then(function(r){ if(!r.ok) throw 0; if(prov.value!=="claude"||c.claude_sdk){ location.reload(); return; }
+          /* Claude was chosen but its library is missing: install it now instead of sending the user to a terminal */
+          msg.className="note"; msg.textContent="Saved. Installing Claude support now. This takes about a minute; keep this window open.";
+          return api("/api/install-claude",{method:"POST",body:"{}"}).then(function(r2){ if(r2.ok){ location.reload(); return; }
+            return r2.json().then(function(j){ return j; },function(){ return {}; }).then(function(j){ save.disabled=false; msg.className="warn"; msg.textContent=(j.message||"The install failed.")+" You can also run this in a terminal and start Paperglass again:  pip install anthropic"; }); }); })
+        ["catch"](function(){ save.disabled=false; msg.className="warn"; msg.textContent="Could not save. Is Paperglass still running?"; }); });
     dlg.showModal(); })["catch"](function(){}); }
   document.addEventListener("DOMContentLoaded",function(){ var row=document.querySelector(".top .row"); if(row){ var b=el("button",{"class":"btn",type:"button",text:"Settings"}); b.addEventListener("click",function(){ openSettings(false); }); row.appendChild(b); }
     /* paperglass --example style deep link: #example or #example-4 opens the built-in deck (at slide 4) */

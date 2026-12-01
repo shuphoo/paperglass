@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import hmac
+import importlib
 import json
+import subprocess
+import sys
 import re
 import secrets
 import time
@@ -89,6 +92,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/config" and method == "POST":
                 config.save(self._body())
                 self._json(config.public(config.load()))
+            elif path == "/api/install-claude" and method == "POST":
+                self._install_claude()
             elif path == "/api/sample" and method == "POST":
                 self._sample(self._body())
             elif path == "/api/voices" and method == "GET":
@@ -110,6 +115,20 @@ class Handler(BaseHTTPRequestHandler):
             pass
         except Exception as err:  # never take the server down for one bad request
             self._fail(LLMError("local", f"Paperglass hit an internal error: {type(err).__name__}: {err}", 500))
+
+    def _install_claude(self) -> None:
+        """Add Anthropic's library with pip, so choosing Claude needs no terminal."""
+        if not config.claude_sdk_installed():
+            try:
+                done = subprocess.run([sys.executable, "-m", "pip", "install", "anthropic"],
+                                      capture_output=True, text=True, timeout=900)
+            except (OSError, subprocess.TimeoutExpired) as err:
+                raise LLMError("local", f"pip could not be run ({err}).", 500)
+            importlib.invalidate_caches()
+            if done.returncode != 0 or not config.claude_sdk_installed():
+                tail = (done.stderr or done.stdout or "").strip().splitlines()[-3:]
+                raise LLMError("local", "The install failed: " + " ".join(tail)[:400], 500)
+        self._json({"ok": True})
 
     def _sample(self, body: dict) -> None:
         cfg = config.load()
