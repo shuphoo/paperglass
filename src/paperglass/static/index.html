@@ -184,6 +184,7 @@ body{min-height:100vh;background:radial-gradient(58% 46% at 10% 0%,var(--wash1),
 html,body{margin:0}
 [hidden]{display:none!important}
 dialog.pg{overflow-y:auto}
+.pgtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;font-family:var(--ui,var(--body));font-size:.92rem;font-weight:500;color:var(--fg);background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);box-shadow:0 12px 40px rgba(0,0,0,.22)}
 input[type=password]{font:inherit;font-size:.92rem;padding:7px 9px;border-radius:12px;border:1px solid transparent;background:var(--container);color:var(--fg);width:100%}
 dialog.pg{border:1px solid var(--edge);border-radius:26px;padding:24px;width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--glass);color:var(--fg);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:0 30px 80px rgba(0,0,0,.3);font-family:var(--body)}
 dialog.pg::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -266,7 +267,16 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
       var blob=req.data instanceof Blob?req.data:new Blob([req.data]), a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=String(req.filename||"paperglass-file");
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },60000); resolve({status:"saved"}); }catch(e){ reject({code:"unavailable",message:String(e)}); } }); }};
   var voice={list:function(){ return api("/api/voices").then(function(r){ return r.ok?r.json():[]; },function(){ return []; }); },
-    speak:function(text,id){ return api("/api/tts",{method:"POST",body:JSON.stringify({text:text,voice:id})}).then(function(r){ return r.ok?r.arrayBuffer():fail(r); },down); }};
+    speak:function(text,id){ return (id.indexOf("pg")===0?narrator():Promise.resolve()).then(function(){ return api("/api/tts",{method:"POST",body:JSON.stringify({text:text,voice:id})}).then(function(r){ return r.ok?r.arrayBuffer():fail(r); },down); }); }};
+  /* built-in narrator: set up once (install + voice download), with a small progress pill */
+  var nready=null, pill=null;
+  function toast(t){ if(!t){ if(pill){ pill.remove(); pill=null; } return; } if(!pill){ pill=document.createElement("div"); pill.className="pgtoast"; pill.setAttribute("role","status"); document.body.appendChild(pill); } pill.textContent=t; }
+  function narrator(){ if(nready) return nready;
+    var poll=function(s){ if(s.state==="ready"){ toast(null); return; } if(s.state==="failed"){ toast(null); nready=null; throw {code:"local",message:s.message||"The narrator could not be set up."}; }
+      toast((s.message||"Setting up the narrator")+(s.state==="downloading"?" · "+(s.percent||0)+"%":"…"));
+      return new Promise(function(res){ setTimeout(res,1000); }).then(function(){ return api("/api/narrator"); }).then(function(r){ return r.ok?r.json():fail(r); }).then(poll); };
+    nready=api("/api/narrator",{method:"POST",body:"{}"}).then(function(r){ return r.ok?r.json():fail(r); },down).then(poll);
+    nready["catch"](function(){ toast(null); nready=null; }); return nready; }
 
   window.claude={use:function(name){ return ready.then(function(st){
     return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
@@ -290,7 +300,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
     var form=el("form",{method:"dialog"},[el("h3",{text:first?"Welcome. Choose the model that writes your courses":"Settings"}),
       field("Model provider",prov), field("API key",key), baseRow, field("Model",model), hint,
       el("h3",{text:"Voice"}), field("ElevenLabs API key",vkey), field("Voice name",vname),
-      el("p",{"class":"note",text:"Without a voice key, narration uses the voices built into your browser. Keys are saved in "+c.home+" on this computer and sent only to the provider you chose."}),
+      el("p",{"class":"note",text:"The built-in narrator needs no key: the first Play downloads its voice once (about 205 MB), then it works offline. An ElevenLabs key is optional, for a specific voice of your own. Keys are saved in "+c.home+" on this computer and sent only to the provider you chose."}),
       msg, el("div",{"class":"row"},[save,cancel])]);
     dlg.appendChild(form); document.body.appendChild(dlg);
     cancel.addEventListener("click",function(){ dlg.close(); dlg.remove(); });
@@ -850,7 +860,7 @@ var ICON={play:"M8 5v14l11-7z",pause:"M6 5h4v14H6zM14 5h4v14h-4z",vol:"M3 9v6h4l
 function icon(name){ var NS="http://www.w3.org/2000/svg", s=document.createElementNS(NS,"svg"), p=document.createElementNS(NS,"path");
   s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("width","24"); s.setAttribute("height","24"); s.setAttribute("aria-hidden","true"); p.setAttribute("d",ICON[name]); p.setAttribute("fill","currentColor"); s.appendChild(p); return s; }
 function setIcon(b,name){ if(b._ic===name) return; b._ic=name; b.textContent=""; b.appendChild(icon(name)); }
-var VO={gen:0,on:false,auto:false,paused:false,muted:false,mode:"silent",pref:str(lsGet("pt-voice"),80),voice:"",lines:[],idx:-1,est:1,el0:0,a0:0,a1:1,lastTs:0,posAt:0,raf:0,ui:null,box:null,slide:null,rec:null,wantRec:false,last:null,uts:[]};
+var VO={gen:0,on:false,auto:false,paused:false,muted:false,mode:"silent",pref:str(lsGet("pt-voice2"),80),voice:"",lines:[],idx:-1,est:1,el0:0,a0:0,a1:1,lastTs:0,posAt:0,raf:0,ui:null,box:null,slide:null,rec:null,wantRec:false,last:null,uts:[]};
 
 function sigOf(s){ var x=JSON.stringify([s.title,s.body,s.viz||null]), h=0, i; for(i=0;i<x.length;i++) h=(h*31+x.charCodeAt(i))|0; return String(h); }
 function speakable(x){ return str(x,700).replace(/\\\(|\\\)|\\\[|\\\]|\$/g,"").replace(/\\[a-zA-Z]+/g," ").replace(/[{}_^*`#]/g," ").replace(/\s+/g," ").trim(); }
@@ -884,11 +894,13 @@ function voSay(t){ if(VO.ui) VO.ui.msg.textContent=t; }
 function voHalt(keepTts){ cancelAnimationFrame(VO.raf); try{ if(!keepTts&&VO.mode==="tts"&&cap.tts&&cap.tts.active()) cap.tts.stop()["catch"](noop); }catch(e){} try{ if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending||speechSynthesis.paused)){ speechSynthesis.cancel(); VO.cut=Date.now(); } }catch(e2){} VO.uts=[]; if(VO.asrc){ var s0=VO.asrc; VO.asrc=null; try{ s0.onended=null; s0.stop(); }catch(e3){} } }
 function stCtx(){ if(!VO.actx){ var AC=window.AudioContext||window.webkitAudioContext; VO.actx=new AC(); } if(VO.actx.state==="suspended") VO.actx.resume(); return VO.actx; }
 function stGet(text,voice){ var key=voice+"|"+text; VO.abuf=VO.abuf||{}; if(!VO.abuf[key]){ VO.abuf[key]=cap.voice.speak(text,voice).then(function(ab){ return stCtx().decodeAudioData(ab); }); VO.abuf[key]["catch"](function(){ delete VO.abuf[key]; }); } return VO.abuf[key]; }
-function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2); if(g!==VO.gen) return; if(k>=L.length){ voDone(); return; } VO.hold=true;
-  stGet(L[k].say,id).then(function(buf){ if(g!==VO.gen) return; var ctx=stCtx(), src=ctx.createBufferSource(); src.buffer=buf; src.connect(ctx.destination); if(VO.rec&&VO.rec.adest) src.connect(VO.rec.adest); VO.asrc=src;
+function stAhead(k,g,id,end){ if(g!==VO.gen||k>=Math.min(end,VO.lines.length)) return; stGet(VO.lines[k].say,id).then(function(){ stAhead(k+1,g,id,end); },noop); }
+function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2), WAIT="Preparing the voice\u2026"; if(g!==VO.gen) return; if(k>=L.length){ voDone(); return; } VO.hold=true;
+  var slow=setTimeout(function(){ if(g===VO.gen&&VO.hold) voSay(WAIT); },700);
+  stGet(L[k].say,id).then(function(buf){ clearTimeout(slow); if(g!==VO.gen) return; if(VO.ui&&VO.ui.msg.textContent===WAIT) voSay(""); var ctx=stCtx(), src=ctx.createBufferSource(); src.buffer=buf; src.connect(ctx.destination); if(VO.rec&&VO.rec.adest) src.connect(VO.rec.adest); VO.asrc=src;
       voLine(k,g); VO.est=Math.max(.3,buf.duration); VO.el0=0; VO.hold=false; src.onended=function(){ if(g===VO.gen&&VO.asrc===src) stPlay(k+1,g); }; src.start();
-      if(k+1<L.length) stGet(L[k+1].say,id)["catch"](noop); },
-    function(e){ if(g===VO.gen) voFail({code:"voice",message:e&&e.message}); }); }
+      stAhead(k+1,g,id,id.indexOf("pg")===0?L.length:k+2); },
+    function(e){ clearTimeout(slow); if(g===VO.gen) voFail({code:"voice",message:e&&e.message}); }); }
 function voStop(discard){ VO.gen++; voHalt(false); VO.on=false; VO.paused=false; VO.wantRec=false; if(VO.rec) recClose(discard); voUI(); }
 function voDone(){ VO.gen++; cancelAnimationFrame(VO.raf); VO.on=false; VO.paused=false; VO.idx=VO.lines.length; voCaption();
   if(VO.rec){ var R=VO.rec; recFrame(); setTimeout(function(){ if(VO.rec===R){ recClose(false); voUI(); } },700); } voUI(); }
@@ -962,7 +974,7 @@ function voiceBar(s,vb){ var orb=function(name,label,fn){ var b=el("button",{cls
     rec=orb("rec","Record this figure as a video",recToggle), sel=el("select",{"aria-label":"Voice"}),
     again=el("button",{cls:"btn small",type:"button",text:"Save last recording"}), msg=el("p",{cls:"note"}), capb=el("div",{cls:"captions"});
   rec.classList.add("rec"); again.addEventListener("click",recOffer);
-  sel.addEventListener("change",function(){ VO.pref=VO.voice=sel.value; lsSet("pt-voice",VO.pref); if(VO.on&&!VO.paused) voBegin(Math.max(0,VO.idx)); });
+  sel.addEventListener("change",function(){ VO.pref=VO.voice=sel.value; lsSet("pt-voice2",VO.pref); if(VO.on&&!VO.paused) voBegin(Math.max(0,VO.idx)); });
   VO.ui={play:play,pause:pause,mute:mute,rec:rec,sel:sel,again:again,msg:msg,cap:capb}; VO.box=vb||null; VO.slide=s; VO.lines=[]; VO.idx=-1; voFill(); voUI();
   return el("div",{cls:"voice"},[el("div",{cls:"row"},[play,pause,mute,rec,sel,again]),msg,capb]); }
 try{ if(window.speechSynthesis&&speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged",voFill); }catch(e){}

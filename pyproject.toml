@@ -21,6 +21,7 @@ dependencies = []
 
 [project.optional-dependencies]
 claude = ["anthropic"]
+narrator = ["kokoro-onnx"]
 
 [project.urls]
 Homepage = "https://github.com/shuphoo/paperglass"

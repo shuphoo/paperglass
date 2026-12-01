@@ -87,14 +87,15 @@ Every slide has four buttons: **Play**, **Pause**, **Mute** and **Record**.
 - **Mute** keeps the captions and the synced animation, without sound.
 - **Record** saves a 1280×720 video of the figure with the slide title and captions.
 
-Two kinds of voice are available:
+Three kinds of voice are available:
 
 | Voice | Setup | In recordings |
 |---|---|---|
-| **Your browser's voices** | Nothing. British voices are listed if your browser has them. | Captions only, no sound |
-| **ElevenLabs** | Add your ElevenLabs API key and a voice name in Settings (default `Rowan`). The voice must be in your ElevenLabs voice library. | Voice and captions |
+| **Built-in narrator** (default) | Nothing. The first Play installs the open [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) speech model: one download of about 205 MB, then it runs offline on your computer. Six British voices. | Voice and captions |
+| **ElevenLabs** | Optional. Add your ElevenLabs API key and a voice name in Settings (default `Rowan`). The voice must be in your ElevenLabs voice library. | Voice and captions |
+| **Your browser's voices** | Nothing. A fallback if the narrator cannot be installed. | Captions only, no sound |
 
-ElevenLabs audio is cached on disk, so a line you have heard once is not paid for again.
+The built-in narrator needs no key and costs nothing. It makes speech at roughly the speed of talking on a laptop processor, so the first time a slide is read there is a short wait before it starts and there can be pauses between lines. Spoken lines are cached on disk, so a replay starts at once, and an ElevenLabs line you have heard is not paid for again. The narrator needs Python 3.10 or newer.
 
 ## How it works
 
@@ -120,6 +121,7 @@ Everything stays in one folder, `~/.paperglass` (set `PAPERGLASS_HOME` to move i
 | `config.json` | Your settings, including API keys, as plain text |
 | `courses/` | Your saved courses |
 | `audio/` | Cached narration audio |
+| `narrator/` | The built-in narrator's voice model |
 | `window/` | The app window's browser profile |
 
 The server listens on `127.0.0.1` only, checks the request's host, and requires a token that is created fresh on every start. Your paper's text goes to the model provider you chose and nowhere else. The page loads MathJax, pdf.js and two fonts from public CDNs, so it needs an internet connection.
@@ -134,7 +136,7 @@ The server listens on `127.0.0.1` only, checks the request's host, and requires 
 
 ## Status
 
-Version 0.1.0. What has been checked: the server tests pass, and the home screen, settings sheet and example slides render correctly in Edge. What has not been run end to end yet: a full course build against a real model API, and ElevenLabs narration. Expect rough edges there, and please open an issue with what you see.
+Version 0.1.0. What has been checked: the server tests pass, and the home screen, settings sheet and example slides render correctly in Edge. The built-in narrator has been run through the local server on one Windows laptop. What has not been run end to end yet: a full course build against a real model API, and ElevenLabs narration. Expect rough edges there, and please open an issue with what you see.
 
 ## Development
 

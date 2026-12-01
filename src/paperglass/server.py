@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlsplit
 
-from . import __version__, config, llm, voice
+from . import __version__, config, llm, narrator, voice
 from .llm import LLMError
 
 MAX_BODY = 8 * 1024 * 1024
@@ -86,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/state" and method == "GET":
                 cfg = config.load()
                 self._json({"version": __version__, "provider": cfg["provider"], "model": cfg["model"],
-                            "has_llm": config.has_llm(cfg), "has_voice": config.has_voice(cfg)})
+                            "has_llm": config.has_llm(cfg), "has_voice": True})
             elif path == "/api/config" and method == "GET":
                 self._json(config.public(config.load()))
             elif path == "/api/config" and method == "POST":
@@ -98,13 +98,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._sample(self._body())
             elif path == "/api/voices" and method == "GET":
                 cfg = config.load()
-                self._json(voice.voices(cfg) if config.has_voice(cfg) else [])
+                narrator.warm()
+                # A voice the user set up themselves comes first; the built-in narrator is always there.
+                self._json((voice.voices(cfg)[:6] if config.has_voice(cfg) else []) + narrator.voices())
+            elif path == "/api/narrator" and method in ("GET", "POST"):
+                self._json(narrator.prepare() if method == "POST" else narrator.status())
             elif path == "/api/tts" and method == "POST":
                 body = self._body()
                 cfg = config.load()
-                if not config.has_voice(cfg):
+                if narrator.is_narrator(str(body.get("voice", ""))):
+                    self._send(200, narrator.speak(str(body.get("text", "")), str(body["voice"])), "audio/wav")
+                elif not config.has_voice(cfg):
                     raise LLMError("local", "No voice key is set. Add one in Settings.", 400)
-                self._send(200, voice.speak(cfg, str(body.get("text", "")), str(body.get("voice", ""))), "audio/mpeg")
+                else:
+                    self._send(200, voice.speak(cfg, str(body.get("text", "")), str(body.get("voice", ""))), "audio/mpeg")
             elif path.startswith("/api/store/"):
                 self._store(method, path[len("/api/store/"):])
             else:

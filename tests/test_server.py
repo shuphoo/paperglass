@@ -52,6 +52,15 @@ class ServerTest(unittest.TestCase):
         self.assertIn(self.server.token.encode(), body)
         self.assertNotIn(b"__PG_TOKEN__", body)
 
+    def test_narrator_is_listed_and_not_set_up_in_a_fresh_home(self):
+        status, body = self.call("GET", "/api/voices")
+        self.assertEqual(status, 200)
+        voices = json.loads(body)
+        self.assertTrue(voices and all(v["id"].startswith("pg") and v["id"].isalnum() for v in voices))
+        self.assertNotEqual(json.loads(self.call("GET", "/api/narrator")[1])["state"], "ready")  # GET never starts a download
+        status, body = self.call("POST", "/api/tts", {"text": "Hello.", "voice": voices[0]["id"]})
+        self.assertEqual(status, 409)
+
     def test_api_needs_the_token(self):
         self.assertEqual(self.call("GET", "/api/state", token=False)[0], 403)
 
