@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235ac8fa'/%3E%3Cstop offset='.55' stop-color='%230071e3'/%3E%3Cstop offset='1' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 16h16l8 8v24H20z' fill='%23fff' fill-opacity='.92'/%3E%3Cpath d='M25 30h14M25 36h14M25 42h9' stroke='%230071e3' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Paperglass</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Shantell+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Shantell+Sans:wght@400;500;700&display=swap">
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'local'}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -189,6 +189,55 @@ dialog.pg{border:1px solid var(--edge);border-radius:26px;padding:24px;width:min
 dialog.pg::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 dialog.pg form{display:flex;flex-direction:column;gap:12px}
 dialog.pg label.f{flex:none}
+
+/* ---- app chrome: Apple-style type, clearer glass, graphite and iridescent accents ---- */
+:root{--ui:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;--ink:#1d1d1f;--on-ink:#ffffff;--hi:rgba(255,255,255,.65);
+  --glass:rgba(255,255,255,.34);--glass-strong:rgba(255,255,255,.6);--edge:rgba(255,255,255,.72);
+  --wash1:rgba(0,122,255,.36);--wash2:rgba(175,82,222,.32);--wash3:rgba(255,45,85,.22);--wash4:rgba(48,209,188,.28);
+  --iris:linear-gradient(120deg,#ff7ac3,#a78bfa 35%,#60a5fa 65%,#34d3c0)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--ink:#f5f5f7;--on-ink:#111114;--hi:rgba(255,255,255,.14);
+  --glass:rgba(26,26,32,.36);--glass-strong:rgba(26,26,32,.62);--edge:rgba(255,255,255,.16);
+  --wash1:rgba(10,132,255,.42);--wash2:rgba(191,90,242,.36);--wash3:rgba(255,55,95,.24);--wash4:rgba(48,209,188,.26)} }
+:root[data-theme="dark"]{--ink:#f5f5f7;--on-ink:#111114;--hi:rgba(255,255,255,.14);
+  --glass:rgba(26,26,32,.36);--glass-strong:rgba(26,26,32,.62);--edge:rgba(255,255,255,.16);
+  --wash1:rgba(10,132,255,.42);--wash2:rgba(191,90,242,.36);--wash3:rgba(255,55,95,.24);--wash4:rgba(48,209,188,.26)}
+body{font-family:var(--ui);background:radial-gradient(52% 46% at 8% 2%,var(--wash1),transparent 70%),radial-gradient(46% 44% at 96% 6%,var(--wash2),transparent 70%),radial-gradient(48% 46% at 88% 96%,var(--wash3),transparent 70%),radial-gradient(52% 50% at 6% 98%,var(--wash4),transparent 70%),var(--bg);background-attachment:fixed}
+h1,h3,.drop b,.how b{font-family:var(--ui);font-weight:700;letter-spacing:-.022em}
+h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-size:1.02rem!important}
+.eyebrow{font-family:var(--ui)}
+.top,.panel,.nav{-webkit-backdrop-filter:saturate(200%) blur(40px);backdrop-filter:saturate(200%) blur(40px);box-shadow:inset 0 1px 0 var(--hi),var(--shadow)}
+/* course content keeps its handwritten voice */
+.slide{font-family:var(--body);background:var(--glass-strong);-webkit-backdrop-filter:saturate(200%) blur(40px);backdrop-filter:saturate(200%) blur(40px);box-shadow:inset 0 1px 0 var(--hi),var(--shadow)}
+.slide h2,.slide h3{font-family:var(--display);letter-spacing:0} .slide h3{font-size:1.35rem}
+.slide .btn,.slide select,.slide input,.slide .eyebrow{font-family:var(--ui)}
+.btn{font-weight:600}
+.btn.primary{background:var(--ink);color:var(--on-ink)} .btn.primary:hover:not(:disabled){background:var(--ink);filter:none;opacity:.86}
+.rail button[aria-current="true"]{background:var(--ink);color:var(--on-ink)} .rail button[aria-current="true"] small{color:var(--on-ink)}
+.prog i{background:var(--iris)}
+.logo{background:var(--iris);font-family:var(--ui);font-weight:800;font-size:1.35rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px rgba(167,139,250,.45)}
+.how div,.agent,.lib .item{background:rgba(255,255,255,.22);border:1px solid var(--edge)}
+.drop{border-color:var(--frozen)}
+.voice .note:empty,.voice .captions:empty{display:none}
+
+/* ---- intro ---- */
+.intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;font-family:var(--ui);color:#fff;transition:opacity .5s ease;
+  background:radial-gradient(60% 55% at 14% 14%,#3a7bff 0%,transparent 62%),radial-gradient(55% 52% at 88% 18%,#b14dff 0%,transparent 62%),radial-gradient(60% 60% at 74% 92%,#ff5fa2 0%,transparent 62%),radial-gradient(52% 52% at 12% 92%,#12c2b0 0%,transparent 62%),#0a0a14}
+.intro.out{opacity:0;pointer-events:none}
+.intro .card{width:min(780px,100%);padding:clamp(28px,6vw,68px);border-radius:40px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.42);
+  -webkit-backdrop-filter:saturate(180%) blur(44px);backdrop-filter:saturate(180%) blur(44px);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(255,255,255,.12),0 40px 100px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;gap:18px;align-items:flex-start;position:relative;overflow:hidden}
+.intro .card::before{content:"";position:absolute;left:-20%;right:-20%;top:-60%;height:90%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.28),transparent);pointer-events:none}
+.intro .kicker{font-size:.95rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.85;position:relative}
+.intro h1{position:relative;margin:0;font-size:clamp(3.2rem,10vw,6.4rem);font-weight:800;letter-spacing:-.045em;line-height:1.18;padding-bottom:.06em;color:#fff;
+  background:linear-gradient(100deg,#fff 0%,#fff 38%,#bfe3ff 46%,#ffd3f3 54%,#fff 62%,#fff 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sheen 5s ease-in-out infinite}
+@keyframes sheen{0%,20%{background-position:100% 0}80%,100%{background-position:0 0}}
+.intro .lede{position:relative;margin:0;font-size:clamp(1.2rem,2.6vw,1.6rem);font-weight:700;letter-spacing:-.02em;line-height:1.3;max-width:26ch;color:#fff}
+.intro .sub{position:relative;margin:0;font-size:1.02rem;font-weight:500;line-height:1.55;max-width:52ch;color:rgba(255,255,255,.9)}
+.intro .chips{position:relative;display:flex;flex-wrap:wrap;gap:10px}
+.intro .chips span{font-size:.92rem;font-weight:700;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.intro button{position:relative;font:inherit;font-weight:700;font-size:1.05rem;padding:14px 34px;border-radius:999px;border:1px solid rgba(255,255,255,.8);background:linear-gradient(180deg,#ffffff,#e6e9f2);color:#0b0b12;cursor:pointer;box-shadow:inset 0 1px 0 #fff,0 10px 30px rgba(0,0,0,.3);margin-top:6px}
+.intro button:hover{filter:brightness(1.05)} .intro button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.intro h1{animation:none}.intro{transition:none}}
 </style>
 <script>
 /* Paperglass host layer: connects the page to the local Paperglass server (model, storage, voice, settings). */
@@ -252,7 +301,19 @@ dialog.pg label.f{flex:none}
     /* paperglass --example style deep link: #example or #example-4 opens the built-in deck (at slide 4) */
     var m=/^#example(?:-(\d+))?$/.exec(location.hash);
     if(m){ var ex=document.getElementById("openExample"); if(ex){ ex.click(); for(var i=1;i<+(m[1]||1);i++){ var nx=document.getElementById("next"); if(nx) nx.click(); } } return; }
-    ready.then(function(st){ if(!st.has_llm) openSettings(true); }); });
+    var after=function(){ ready.then(function(st){ if(!st.has_llm) openSettings(true); }); }, seen=false;
+    try{ seen=sessionStorage.getItem("pg-intro")==="1"; }catch(e){}
+    if(seen||location.hash==="#skip-intro"){ after(); return; }
+    /* intro: shown once per launch */
+    var chip=function(t){ return el("span",{text:t}); }, go=el("button",{type:"button",text:"Get started"}),
+      o=el("div",{"class":"intro",role:"dialog","aria-modal":"true","aria-label":"Welcome to Paperglass"},[el("div",{"class":"card"},[
+        el("span",{"class":"kicker",text:"Welcome to"}), el("h1",{text:"Paperglass"}),
+        el("p",{"class":"lede",text:"Read any paper like someone is teaching it to you."}),
+        el("p",{"class":"sub",text:"Drop in a research paper. A small team of agents turns it into a course you can play with: plain explanations, typeset equations, figures that move, and a voice that stays in step."}),
+        el("div",{"class":"chips"},[chip("From the basics up"),chip("Figures that move"),chip("A voice in step"),chip("Your model, your machine")]), go])]);
+    var close=function(){ if(o.classList.contains("out")) return; o.classList.add("out"); setTimeout(function(){ o.remove(); },550); try{ sessionStorage.setItem("pg-intro","1"); }catch(e){} after(); };
+    go.addEventListener("click",close); o.addEventListener("keydown",function(e){ if(e.key==="Escape") close(); });
+    document.body.appendChild(o); go.focus(); });
 })();
 </script>
 </head>

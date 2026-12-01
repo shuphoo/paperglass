@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/home.png" alt="Paperglass home screen: drop a paper, choose your level, build a course" width="820">
+  <img src="docs/img/intro.png" alt="Paperglass welcome screen: a frosted glass card over a colourful backdrop" width="820">
 </p>
 
 <h1 align="center">Paperglass</h1>
@@ -9,6 +9,10 @@
 Paperglass reads a paper with a small team of AI agents and turns it into a slide deck you can play with: every concept gets a plain explanation, the equation typeset with each symbol named, and an animated figure with sliders. A narrator can read each slide aloud while the figure plays in step with the words, and you can record any figure as a video.
 
 It runs on your own computer, in a small glass-style window, with the model you choose.
+
+<p align="center">
+  <img src="docs/img/home.png" alt="Paperglass home screen: drop a paper, choose your level, build a course" width="720">
+</p>
 
 <p align="center">
   <img src="docs/img/slide.png" alt="A Paperglass slide: explanation, equation, an animated vector field with a slider, and the voice controls" width="720">
