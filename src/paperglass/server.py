@@ -101,6 +101,9 @@ class Handler(BaseHTTPRequestHandler):
                 narrator.warm()
                 # A voice the user set up themselves comes first; the built-in narrator is always there.
                 self._json((voice.voices(cfg)[:6] if config.has_voice(cfg) else []) + narrator.voices())
+            elif path == "/api/voice-check" and method == "GET":
+                cfg = config.load()
+                self._json({"message": voice.check(cfg) if config.has_voice(cfg) else ""})
             elif path == "/api/narrator" and method in ("GET", "POST"):
                 self._json(narrator.prepare() if method == "POST" else narrator.status())
             elif path == "/api/tts" and method == "POST":

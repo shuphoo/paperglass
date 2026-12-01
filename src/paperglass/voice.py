@@ -38,6 +38,25 @@ def _call(cfg: dict, path: str, body: dict | None = None, accept: str = "applica
         raise LLMError("local", f"Could not reach ElevenLabs ({err}).", 502)
 
 
+def check(cfg: dict) -> str:
+    """Why the account's voices cannot be listed, in words for the window; "" when all is well."""
+    try:
+        listed = json.loads(_call(cfg, "/voices").decode("utf-8")).get("voices", [])
+    except LLMError as err:
+        if "voices_read" in err.message:
+            return ("Your ElevenLabs key is not allowed to list voices. On elevenlabs.io, edit the key and either "
+                    "switch Restrict Key off or set Voices to Read, then reload this window.")
+        return err.message
+    except ValueError:
+        return "ElevenLabs sent an answer Paperglass could not read."
+    want = cfg["voice"].strip().lower()
+    names = [str(v.get("name") or "") for v in listed]
+    if want and not any(n.lower() == want or n.lower().startswith(want) for n in names):
+        return (f"Your ElevenLabs account has no voice called \"{cfg['voice']}\". Add it to My Voices there, "
+                "or change the voice name in Settings. Voices found: " + (", ".join(names[:8]) or "none") + ".")
+    return ""
+
+
 def voices(cfg: dict) -> list[dict]:
     """Voices in the account, with the preferred one (Settings -> Voice) first."""
     want = cfg["voice"].strip()

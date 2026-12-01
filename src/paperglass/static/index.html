@@ -266,7 +266,10 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
   var downloads={save:function(req){ return new Promise(function(resolve,reject){ try{
       var blob=req.data instanceof Blob?req.data:new Blob([req.data]), a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=String(req.filename||"paperglass-file");
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },60000); resolve({status:"saved"}); }catch(e){ reject({code:"unavailable",message:String(e)}); } }); }};
-  var voice={list:function(){ return api("/api/voices").then(function(r){ return r.ok?r.json():[]; },function(){ return []; }); },
+  /* say why a voice key does not work, instead of silently leaving its voices out of the menu */
+  var checked=false;
+  function voiceCheck(){ if(checked) return; checked=true; api("/api/voice-check").then(function(r){ return r.ok?r.json():{}; }).then(function(j){ if(j&&j.message&&!pill){ toast(j.message); pill.style.borderRadius="18px"; pill.style.cursor="pointer"; pill.title="Click to dismiss"; pill.addEventListener("click",function(){ toast(null); }); } })["catch"](function(){}); }
+  var voice={list:function(){ voiceCheck(); return api("/api/voices").then(function(r){ return r.ok?r.json():[]; },function(){ return []; }); },
     speak:function(text,id){ return (id.indexOf("pg")===0?narrator():Promise.resolve()).then(function(){ return api("/api/tts",{method:"POST",body:JSON.stringify({text:text,voice:id})}).then(function(r){ return r.ok?r.arrayBuffer():fail(r); },down); }); }};
   /* built-in narrator: set up once (install + voice download), with a small progress pill */
   var nready=null, pill=null;
