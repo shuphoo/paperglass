@@ -907,6 +907,12 @@ function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2), WAIT="Preparing the 
       voLine(k,g); VO.est=Math.max(.3,buf.duration); VO.el0=0; VO.hold=false; src.onended=function(){ if(g===VO.gen&&VO.asrc===src) stPlay(k+1,g); }; src.start();
       stAhead(k+1,g,id,id.indexOf("pg")===0?L.length:k+2); },
     function(e){ clearTimeout(slow); if(g===VO.gen) voFail({code:"voice",message:e&&e.message}); }); }
+function voSplit(L){ var out=[], cut=null; try{ cut=new RegExp("(?<=[.!?])\\s+(?=[A-Z])"); }catch(e){ return L; }
+  L.forEach(function(l,k){ var m=[], a0=l.at, a1=k+1<L.length?Math.max(l.at,L[k+1].at):1, tot=l.say.length||1, acc=0;
+    l.say.split(cut).forEach(function(q){ q=q.trim(); if(!q) return; if(m.length&&m[m.length-1].length<40) m[m.length-1]+=" "+q; else m.push(q); });
+    if(!m.length) m=[l.say];
+    m.forEach(function(q,j){ out.push({say:q,at:a0+(a1-a0)*acc/tot,set:j?null:l.set,step:j?null:l.step}); acc+=q.length+1; }); });
+  return out; }
 function voStop(discard){ VO.gen++; VO.pending=false; voHalt(false); VO.on=false; VO.paused=false; VO.wantRec=false; if(VO.rec) recClose(discard); voUI(); }
 function voDone(){ VO.gen++; cancelAnimationFrame(VO.raf); VO.on=false; VO.paused=false; VO.idx=VO.lines.length; voCaption();
   if(VO.rec){ var R=VO.rec; recFrame(); setTimeout(function(){ if(VO.rec===R){ recClose(false); voUI(); } },700); } voUI(); }
@@ -947,6 +953,7 @@ function voPlay(){ var u=VO.ui, s=VO.slide; if(!u||!s) return; VO.auto=true;
       if(!L.length){ VO.wantRec=false; u.msg.textContent="There is nothing to read on this slide."; voUI(); return; }
       var flat=L.every(function(l){ return !l.at; })&&VO.box&&VO.box._scene, n=L.length;
       VO.lines=L.map(function(l,k){ return {say:l.say,at:flat?k/n:num(l.at,0),set:l.set||null,step:l.step==null?null:l.step}; });
+      if(VO.voice.indexOf("e:pg")===0) VO.lines=voSplit(VO.lines);
       if(VO.wantRec){ VO.wantRec=false; if(!recOpen()) u.msg.textContent="This browser could not start a recording."; }
       voBegin(0); }); }
 function voPause(){ if(VO.pending&&!VO.on){ VO.gen++; VO.pending=false; VO.auto=false; voSay(""); voUI(); return; } if(!VO.on||VO.paused) return; VO.paused=true; VO.auto=false; if(VO.mode==="tts") cap.tts.pause()["catch"](noop); else if(VO.mode==="browser"){ VO.gen++; try{ speechSynthesis.cancel(); VO.cut=Date.now(); }catch(e){} VO.uts=[]; } else if(VO.mode==="studio"&&VO.actx) VO.actx.suspend(); voUI(); }
