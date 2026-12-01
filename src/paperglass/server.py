@@ -187,12 +187,18 @@ class Handler(BaseHTTPRequestHandler):
         self._route("DELETE")
 
 
+class _Server(ThreadingHTTPServer):
+    # On Windows, address reuse lets a second copy bind a port that is already in use,
+    # and the two copies then steal each other's requests.
+    allow_reuse_address = False
+
+
 def make_server(port: int = 8737) -> ThreadingHTTPServer:
     """Bind to 127.0.0.1 on `port`, or on any free port if that one is taken."""
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        server = _Server(("127.0.0.1", port), Handler)
     except OSError:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server = _Server(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     actual = server.server_address[1]
     server.last_seen = 0.0  # last heartbeat from an open window
