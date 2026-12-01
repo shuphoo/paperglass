@@ -98,7 +98,7 @@ Where to get a key:
 
 Paste the key into **Settings → API key** and press **Save**. The key is stored in `~/.paperglass/config.json` on your computer and is sent only to the provider you chose.
 
-A build sends the paper's text (up to 150,000 characters) to the model about 6 to 14 times, so it costs real money on paid APIs. Small local models with short context windows will struggle with full papers.
+A build sends the paper's text (up to 300,000 characters) to the model about 6 to 14 times, so it costs real money on paid APIs. Small local models with short context windows will struggle with full papers.
 
 With Claude, Paperglass turns on Anthropic's server-side fallback, so a request that one model declines is retried on another model automatically.
 
@@ -188,7 +188,7 @@ The server listens on `127.0.0.1` only, checks the request's host, and requires 
 - Figures are 2D and follow formulas of time. They illustrate ideas; they are not simulations of the paper's experiments.
 - The automatic check catches figures that are broken, not figures that are dull or misleading. Slides marked "generated" deserve a critical eye.
 - Equations are rebuilt from PDF text, which is often garbled. Rebuilt equations are flagged; check them against the paper.
-- Only the first 150,000 characters of a paper are used.
+- Only the first 300,000 characters of a paper are used (about 50,000 words, roughly 100 pages). Longer papers lose their last pages, usually references and late appendices.
 - The window is a frosted-glass design inside a normal app window. It does not show your desktop through it.
 
 ## Status

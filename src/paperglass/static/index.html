@@ -849,7 +849,7 @@ var store={ col:null, mem:{index:[],docs:{}},
   _del:function(id){ if(this.col) return this.col.doc(id)["delete"](); delete this.mem.docs[id]; try{ localStorage.removeItem("pt-"+id); }catch(e){} return Promise.resolve(); },
   list:function(){ return this._get("index").then(function(d){ return d&&Array.isArray(d.items)?d.items:[]; }); },
   save:function(course,text){ var me=this, body={title:course.title,chapters:course.chapters,map:course.map||null,created:course.created};
-    return me._set("c_"+course.id,body).then(function(){ return text?me._set("t_"+course.id,{text:text.slice(0,170000)}).catch(function(){}):null; })
+    return me._set("c_"+course.id,body).then(function(){ return text?me._set("t_"+course.id,{text:text.slice(0,320000)}).catch(function(){}):null; })
       .then(function(){ return me.list(); }).then(function(items){ items=items.filter(function(x){ return x.id!==course.id; }); items.unshift({id:course.id,title:course.title,created:course.created}); return me._set("index",{items:items.slice(0,60)}); }); },
   load:function(id){ var me=this; return me._get("c_"+id).then(function(c){ if(!c) return null; c.id=id; return me._get("t_"+id).then(function(t){ c.text=t&&t.text||""; return c; },function(){ c.text=""; return c; }); }); },
   remove:function(id){ var me=this; return me.list().then(function(items){ return me._set("index",{items:items.filter(function(x){ return x.id!==id; })}); }).then(function(){ return me._del("c_"+id); }).then(function(){ return me._del("t_"+id); }); } };
@@ -1195,7 +1195,7 @@ function finish(){ var c=assemble(); store.save(c,B.text).then(renderLib,functio
 /* ============ paper intake ============ */
 var paper={text:"",name:""};
 function setPaper(text,name){ paper.text=text.replace(/\u0000/g,"").trim(); paper.name=name; var n=paper.text.length, ok=n>1500;
-  if(name) $("fileNote").textContent=ok?name+" · "+n.toLocaleString()+" characters read"+(n>150000?" (only the first 150,000 are used; that usually drops references and late appendices)":""):"Very little text could be read from that file. If it is a scanned PDF, paste the text instead.";
+  if(name) $("fileNote").textContent=ok?name+" · "+n.toLocaleString()+" characters read"+(n>300000?" (only the first 300,000 are used; that usually drops references and late appendices)":""):"Very little text could be read from that file. If it is a scanned PDF, paste the text instead.";
   $("buildBtn").disabled=!(ok&&cap.sample); $("buildNote").textContent=!cap.sample?"Choose a model in Settings first.":ok?"Ready.":"Choose a paper first."; }
 function readFile(f){ if(!f) return; $("fileNote").textContent="Reading "+f.name+"…";
   if(/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ if(!window.pdfjsLib){ $("fileNote").textContent="The PDF reader did not load. Paste the paper's text instead."; return; }
@@ -1218,7 +1218,7 @@ $("goHome").addEventListener("click",function(){ if(B&&B.tasks.some(function(t){
 $("prev").addEventListener("click",function(){ go(-1); }); $("next").addEventListener("click",function(){ go(1); });
 document.addEventListener("keydown",function(e){ if($("deck").hidden) return; var t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT") return; if(e.key==="ArrowRight") go(1); else if(e.key==="ArrowLeft") go(-1); });
 $("buildBtn").addEventListener("click",function(){ if(!cap.sample||paper.text.length<1500) return;
-  B={id:Date.now().toString(36),text:paper.text.slice(0,150000),tier:$("tier").value,tasks:[],map:null,stopped:false};
+  B={id:Date.now().toString(36),text:paper.text.slice(0,300000),tier:$("tier").value,tasks:[],map:null,stopped:false};
   addTask("reader","Reader","Maps the paper: claim, method, equations, numbers, prerequisite concepts",function(){ return pReader(B.text); });
   $("buildTitle").textContent="Building your course"; $("buildMsg").textContent="Agents show \"thinking\" for up to a minute before they start writing."; show("build"); renderBoard(); advance(); });
 $("stopBtn").addEventListener("click",function(){ if(!B) return; B.stopped=true; B.tasks.forEach(function(t){ if(t.state==="running"&&t.ctl) t.ctl.abort(); }); });
