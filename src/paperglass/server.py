@@ -6,6 +6,7 @@ import hmac
 import json
 import re
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlsplit
@@ -76,6 +77,9 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and path in ("/", "/index.html"):
                 html = _page().replace("__PG_TOKEN__", self.server.token)
                 self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+            elif path == "/api/ping" and method == "GET":
+                self.server.last_seen = time.time()
+                self._json({"ok": True})
             elif path == "/api/state" and method == "GET":
                 cfg = config.load()
                 self._json({"version": __version__, "provider": cfg["provider"], "model": cfg["model"],
@@ -165,6 +169,7 @@ def make_server(port: int = 8737) -> ThreadingHTTPServer:
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
     actual = server.server_address[1]
+    server.last_seen = 0.0  # last heartbeat from an open window
     server.token = secrets.token_urlsafe(24)
     server.hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
     server.url = f"http://127.0.0.1:{actual}/"

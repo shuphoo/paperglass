@@ -221,6 +221,9 @@ dialog.pg label.f{flex:none}
   window.claude={use:function(name){ return ready.then(function(st){
     return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
 
+  /* heartbeat: lets the launcher quit once this window is closed */
+  var beat=function(){ api("/api/ping")["catch"](function(){}); }; beat(); setInterval(beat,10000);
+
   /* ---- settings sheet ---- */
   function el(tag,props,kids){ var e=document.createElement(tag),k; for(k in (props||{})){ if(k==="text") e.textContent=props[k]; else e.setAttribute(k,props[k]); } (kids||[]).forEach(function(c){ if(c) e.appendChild(c); }); return e; }
   function field(label,input){ return el("label",{"class":"f"},[document.createTextNode(label),input]); }

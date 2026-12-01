@@ -16,6 +16,9 @@ from . import __version__, config
 from .server import make_server
 
 
+QUIET_SECONDS = 150
+
+
 def _browsers() -> list[str]:
     """Chromium-family browsers that can open a chromeless app window."""
     found: list[str] = []
@@ -74,14 +77,19 @@ def main(argv: list[str] | None = None) -> int:
         if window is None:
             webbrowser.open(server.url)
     try:
-        started = time.time()
-        if window is not None and window.wait() is not None and time.time() - started > 5:
-            print("Window closed. Bye.")
-            return 0
-        # No app window (or the browser handed it to another process): serve until Ctrl+C.
-        print("Press Ctrl+C to stop.")
+        if window is None:
+            print("Press Ctrl+C to stop.")
+            while True:
+                time.sleep(3600)
+        # The open window sends a heartbeat. Browsers slow timers in hidden windows to about
+        # one a minute, so wait well past that before deciding the window is gone.
+        print("Close the window to quit.")
         while True:
-            time.sleep(3600)
+            time.sleep(5)
+            seen = server.last_seen
+            if seen and time.time() - seen > QUIET_SECONDS:
+                print("Window closed. Bye.")
+                return 0
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
