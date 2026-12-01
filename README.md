@@ -25,10 +25,11 @@ It runs on your own computer, in a small glass-style window, with the model you 
 3. Run `paperglass`. A window opens with a welcome screen.
 4. Press **Open the example deck** to try the figures and the voice without any key.
 5. To build a course from your own paper, open **Settings** and add a model key (see [Choose a model](#choose-a-model)), then drop in a PDF.
+6. For a good voice, add an ElevenLabs key in the same Settings sheet (see [Voice](#voice)). Highly recommended.
 
 ## Install
 
-Paperglass needs Python 3.9 or newer (3.10 or newer for the built-in narrator voice), Git, and a Chromium-family browser (Edge, Chrome or Brave) for its window. Windows already has Edge.
+Paperglass needs Python 3.9 or newer (3.10 or newer for the offline narrator voice), Git, and a Chromium-family browser (Edge, Chrome or Brave) for its window. Windows already has Edge.
 
 ```bash
 pip install "git+https://github.com/shuphoo/paperglass"
@@ -112,19 +113,23 @@ Every slide has four buttons: **Play**, **Pause**, **Mute** and **Record**.
 
 Next to the buttons are two menus: the **voice** and the **speed** (0.8× to 1.5×, the pitch stays the same). Both are remembered.
 
+> **Highly recommended: use an ElevenLabs voice.** It starts almost at once and sounds far more natural than the other options. Setup takes about five minutes and is described [below](#setting-up-an-elevenlabs-voice-recommended). Without it, Paperglass still works, but the voice is either slow to start or robotic.
+
 Three kinds of voice are available:
 
-| Voice | Setup | In recordings |
-|---|---|---|
-| **Built-in narrator** (default) | Nothing. The first Play installs the open [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) speech model: one download of about 205 MB, then it runs offline on your computer. Six British voices. | Voice and captions |
-| **ElevenLabs** | Optional. Add your ElevenLabs API key and a voice name in Settings (default `Rowan`). The voice must be in your ElevenLabs voice library. | Voice and captions |
-| **Your browser's voices** | Nothing. A fallback if the narrator cannot be installed. | Captions only, no sound |
+| Voice | Setup | Speed and quality | In recordings |
+|---|---|---|---|
+| **ElevenLabs** (recommended) | An ElevenLabs account and API key, added in Settings. | Starts quickly, natural. | Voice and captions |
+| **Your browser's voices** | Nothing. | Instant. Natural on computers whose browser offers online voices, robotic on others. | Captions only, no sound |
+| **Offline narrator** | Nothing. The first Play installs the open [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) speech model: one download of about 205 MB, then it runs on your computer. Six British voices. Needs Python 3.10 or newer. | Natural, but slow: on a laptop it makes speech at about the speed of talking, so expect a wait before each slide starts and pauses between lines. | Voice and captions |
 
-The built-in narrator needs no key and costs nothing. It makes speech at roughly the speed of talking on a laptop processor, so the first time a slide is read there is a short wait before it starts and there can be pauses between lines. Spoken lines are cached on disk, so a replay starts at once, and an ElevenLabs line you have heard is not paid for again. The narrator needs Python 3.10 or newer.
+Without an ElevenLabs key, Paperglass picks a natural browser voice if your computer has one, and the offline narrator otherwise. You can change the voice in the menu on any slide.
 
-### Setting up an ElevenLabs voice (optional)
+Spoken lines are cached on disk, so a replay starts at once, and an ElevenLabs line you have heard is not paid for again.
 
-ElevenLabs voices start faster and sound more natural than the built-in narrator, but need an account.
+### Setting up an ElevenLabs voice (recommended)
+
+ElevenLabs has a free plan with a monthly allowance, which is enough to try a few courses.
 
 1. Create an account at [elevenlabs.io](https://elevenlabs.io).
 2. Open **Developers → API Keys** and create a key. Leave **Restrict Key** off, or if you restrict it, allow **Text to Speech** and set **Voices** to **Read**.
@@ -144,7 +149,7 @@ If something is wrong with the key or the voice name, Paperglass says why in a s
 | `pip` is not recognised | Python is not on your PATH. Reinstall Python with **Add python.exe to PATH** ticked, or use `python -m pip install ...`. |
 | `git` is not recognised during install | Install Git, close the terminal, open a new one and try again. |
 | The window asks which model should write your courses | Open **Settings** and add a model key. |
-| "Preparing the voice…" for a long time | The built-in narrator is computing speech on your processor. The first Play also downloads its voice (about 205 MB). Plug in the charger, wait for the first line, or set up an ElevenLabs voice. |
+| "Preparing the voice…" for a long time | The offline narrator is computing speech on your processor, and the first Play also downloads its voice (about 205 MB). Set up an ElevenLabs voice for a fast start, or plug in the charger and wait for the first line. |
 | The ElevenLabs voice is missing from the menu | Read the message at the bottom of the window. The usual causes are a restricted key, the key ID pasted instead of the key, or a voice name that is not in your account. |
 | "ElevenLabs returned an error (402)" | That voice is not available on your ElevenLabs plan. Change the voice name in Settings. |
 | The page looks old after an update | Close the window and run `paperglass` again. |
@@ -173,7 +178,7 @@ Everything stays in one folder, `~/.paperglass` (set `PAPERGLASS_HOME` to move i
 | `config.json` | Your settings, including API keys, as plain text |
 | `courses/` | Your saved courses |
 | `audio/` | Cached narration audio |
-| `narrator/` | The built-in narrator's voice model |
+| `narrator/` | The offline narrator's voice model |
 | `window/` | The app window's browser profile |
 
 The server listens on `127.0.0.1` only, checks the request's host, and requires a token that is created fresh on every start. Your paper's text goes to the model provider you chose and nowhere else. The page loads MathJax, pdf.js and two fonts from public CDNs, so it needs an internet connection.
