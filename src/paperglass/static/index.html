@@ -252,7 +252,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
   var ready=api("/api/state").then(function(r){ return r.ok?r.json():{}; })["catch"](function(){ return {}; });
 
   function call(input,opts,json){ opts=opts||{};
-    return api("/api/sample",{method:"POST",body:JSON.stringify({input:input,json:!!json,tier:opts.modelTier||"default"}),signal:opts.signal})
+    return api("/api/sample",{method:"POST",body:JSON.stringify({input:input,json:!!json,tier:opts.hostTier||opts.modelTier||"default"}),signal:opts.signal})
       .then(function(r){ return r.ok?r.json():fail(r); },down)
       .then(function(j){ if(opts.onText){ try{ opts.onText({text:j.text||"",delta:j.text||""}); }catch(e){} } return json?j.value:{text:j.text||"",truncated:false}; }); }
   var sample=function(input,opts){ return call(input,opts,false); };
@@ -860,7 +860,7 @@ var ICON={play:"M8 5v14l11-7z",pause:"M6 5h4v14H6zM14 5h4v14h-4z",vol:"M3 9v6h4l
 function icon(name){ var NS="http://www.w3.org/2000/svg", s=document.createElementNS(NS,"svg"), p=document.createElementNS(NS,"path");
   s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("width","24"); s.setAttribute("height","24"); s.setAttribute("aria-hidden","true"); p.setAttribute("d",ICON[name]); p.setAttribute("fill","currentColor"); s.appendChild(p); return s; }
 function setIcon(b,name){ if(b._ic===name) return; b._ic=name; b.textContent=""; b.appendChild(icon(name)); }
-var VO={gen:0,on:false,auto:false,paused:false,muted:false,mode:"silent",pref:str(lsGet("pt-voice2"),80),voice:"",lines:[],idx:-1,est:1,el0:0,a0:0,a1:1,lastTs:0,posAt:0,raf:0,ui:null,box:null,slide:null,rec:null,wantRec:false,last:null,uts:[]};
+var VO={gen:0,on:false,auto:false,paused:false,muted:false,mode:"silent",pref:str(lsGet("pt-voice3"),80),voice:"",lines:[],idx:-1,est:1,el0:0,a0:0,a1:1,lastTs:0,posAt:0,raf:0,ui:null,box:null,slide:null,rec:null,wantRec:false,last:null,uts:[]};
 
 function sigOf(s){ var x=JSON.stringify([s.title,s.body,s.viz||null]), h=0, i; for(i=0;i<x.length;i++) h=(h*31+x.charCodeAt(i))|0; return String(h); }
 function speakable(x){ return str(x,700).replace(/\\\(|\\\)|\\\[|\\\]|\$/g,"").replace(/\\[a-zA-Z]+/g," ").replace(/[{}_^*`#]/g," ").replace(/\s+/g," ").trim(); }
@@ -875,24 +875,30 @@ function pNarr(s){ return "You are the NARRATOR agent of a tutoring system. Writ
   +"\n\nRules:\n- 4 to 7 lines. Each line is one or two short spoken sentences, at most 40 words. Start with the idea in one line, then walk through the figure in the order things happen in it, then say why it matters for the paper.\n- Plain spoken English for the ear. No LaTeX, no symbols, no markdown: write \"pi theta\", not a formula. Say what each acronym stands for the first time.\n- \"at\": a number from 0 to 1 that never decreases from line to line. It is the fraction of the figure's animation timeline that must be on screen when the line STARTS; the animation then plays on to the next line's \"at\" while the line is spoken. Read the scene's duration and its time expressions, work out when each event happens, and put the line about an event at the moment the event begins. For a figure with no animation use 0 on every line.\n- \"set\" (optional): slider values to apply when the line starts, as {\"name\": value}, using only the figure's own param names, within their min and max. Use it on a line that says what a slider changes, so the listener sees it happen.\n- \"step\" (optional, only when the figure type is \"steps\"): how many steps are visible while the line is spoken.\n\nReply with only a JSON array of {\"say\":...,\"at\":...,\"set\":...,\"step\":...}."; }
 function ensureNarr(s){ var sig=sigOf(s); if(s.narr&&s.narr.sig===sig&&Array.isArray(s.narr.lines)&&s.narr.lines.length) return Promise.resolve(s.narr.lines);
   if(!cap.sample||cur.course.example) return Promise.resolve(fallbackNarr(s));
-  return cap.sample.json(pNarr(s),{modelTier:"default"}).then(function(r){ var l=normNarr(r); if(!l.length) throw {code:"invalid_json"}; s.narr={sig:sig,lines:l}; store.save(cur.course,null)["catch"](noop); return l; }); }
+  return cap.sample.json(pNarr(s),{modelTier:"default",hostTier:"quick"}).then(function(r){ var l=normNarr(r); if(!l.length) throw {code:"invalid_json"}; s.narr={sig:sig,lines:l}; store.save(cur.course,null)["catch"](noop); return l; }); }
 
-function voVoices(){ var out=[]; if(cap.voice) (VO.ev||[]).forEach(function(v){ out.push({id:"e:"+str(v.id,80),label:str(v.name,60)}); }); if(cap.tts) ["buttery","airy","glassy","rounded"].forEach(function(v){ out.push({id:"c:"+v,label:"Narrator · "+v.charAt(0).toUpperCase()+v.slice(1)}); });
-  try{ if(window.speechSynthesis){ var nat=function(v){ return /natural|neural/i.test(v.name)?0:1; }, all=(speechSynthesis.getVoices()||[]).slice().sort(function(a,b){ return nat(a)-nat(b); }), nm=function(v){ return str(v.name,60).replace(/^(Microsoft|Google) /,"").replace(/ Online \(Natural\).*$/," · natural"); },
-      gb=all.filter(function(v){ return /^en[-_]GB/i.test(v.lang); }).slice(0,8), en=all.filter(function(v){ return /^en/i.test(v.lang)&&!/^en[-_]GB/i.test(v.lang); }).slice(0,6);
-    gb.forEach(function(v){ out.push({id:"b:"+v.name,label:"British · "+nm(v)}); }); en.forEach(function(v){ out.push({id:"b:"+v.name,label:"English · "+nm(v)}); });
-    out.push({id:"b:",label:"System voice"}); } }catch(e){}
-  return out; }
+function voVoices(){ var out=[], rest=[], ev=VO.ev||[], pg=function(v){ return String(v.id).indexOf("pg")===0; };
+  if(cap.voice) ev.filter(function(v){ return !pg(v); }).forEach(function(v){ out.push({id:"e:"+str(v.id,80),label:str(v.name,60)}); });
+  if(cap.tts) ["buttery","airy","glassy","rounded"].forEach(function(v){ out.push({id:"c:"+v,label:"Narrator · "+v.charAt(0).toUpperCase()+v.slice(1)}); });
+  /* browser voices made online (Edge "natural", Chrome "Google") start at once and sound human: they come before the offline narrator */
+  try{ if(window.speechSynthesis){ var good=function(v){ return /natural|neural|^Google/i.test(v.name); }, gb=function(v){ return /^en[-_]GB/i.test(v.lang); }, ord=function(x,y){ return (gb(x)?0:1)-(gb(y)?0:1); },
+      nm=function(v){ return (gb(v)?"British · ":"English · ")+str(v.name,60).replace(/^(Microsoft|Google) /,"").replace(/ Online \(Natural\).*$/," · natural"); },
+      en=(speechSynthesis.getVoices()||[]).filter(function(v){ return /^en/i.test(v.lang); });
+    en.filter(good).sort(ord).slice(0,10).forEach(function(v){ out.push({id:"b:"+v.name,label:nm(v)}); });
+    en.filter(function(v){ return !good(v); }).sort(ord).slice(0,6).forEach(function(v){ rest.push({id:"b:"+v.name,label:nm(v)+" · basic"}); });
+    rest.push({id:"b:",label:"System voice"}); } }catch(e){}
+  if(cap.voice) ev.filter(pg).forEach(function(v){ out.push({id:"e:"+str(v.id,80),label:str(v.name,60)+" · offline, slower start"}); });
+  return out.concat(rest); }
 function voFill(){ var u=VO.ui, list=voVoices(); VO.voice=list.some(function(v){ return v.id===VO.pref; })?VO.pref:(list.length?list[0].id:""); if(!u) return;
   u.sel.textContent=""; list.forEach(function(v){ u.sel.appendChild(el("option",{value:v.id,text:v.label})); }); u.sel.hidden=!list.length; u.sel.value=VO.voice; }
 function voMode(){ var id=VO.voice; return VO.muted?"silent":(id.indexOf("e:")===0&&cap.voice)?"studio":(id.indexOf("c:")===0&&cap.tts)?"tts":(id.indexOf("b:")===0&&window.speechSynthesis)?"browser":"silent"; }
-function voUI(){ var u=VO.ui; if(!u) return; u.play.disabled=VO.on&&!VO.paused; u.pause.disabled=!VO.on||VO.paused;
+function voUI(){ var u=VO.ui; if(!u) return; u.play.disabled=VO.pending||(VO.on&&!VO.paused); u.pause.disabled=(!VO.on&&!VO.pending)||VO.paused;
   setIcon(u.mute,VO.muted?"mute":"vol"); u.mute.setAttribute("aria-pressed",VO.muted?"true":"false"); u.mute.setAttribute("aria-label",VO.muted?"Unmute voice":"Mute voice"); u.mute.title=VO.muted?"Unmute voice":"Mute voice";
   var r=!!VO.rec||VO.wantRec; setIcon(u.rec,r?"stop":"rec"); u.rec.classList.toggle("live",r); u.rec.setAttribute("aria-label",r?"Stop recording":"Record this figure as a video"); u.rec.title=r?"Stop recording":"Record this figure as a video"; u.again.hidden=!VO.last; }
 function voCaption(){ var u=VO.ui; if(!u) return; u.cap.textContent=""; VO.lines.forEach(function(l,i){ u.cap.appendChild(el("p",{cls:i===VO.idx?"now":"rest",text:l.say})); }); }
 function voSay(t){ if(VO.ui) VO.ui.msg.textContent=t; }
 function voHalt(keepTts){ cancelAnimationFrame(VO.raf); try{ if(!keepTts&&VO.mode==="tts"&&cap.tts&&cap.tts.active()) cap.tts.stop()["catch"](noop); }catch(e){} try{ if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending||speechSynthesis.paused)){ speechSynthesis.cancel(); VO.cut=Date.now(); } }catch(e2){} VO.uts=[]; if(VO.asrc){ var s0=VO.asrc; VO.asrc=null; try{ s0.onended=null; s0.stop(); }catch(e3){} } }
-function stCtx(){ if(!VO.actx){ var AC=window.AudioContext||window.webkitAudioContext; VO.actx=new AC(); } if(VO.actx.state==="suspended") VO.actx.resume(); return VO.actx; }
+function stCtx(){ if(!VO.actx){ var AC=window.AudioContext||window.webkitAudioContext; VO.actx=new AC(); } if(VO.actx.state==="suspended"&&!VO.paused) VO.actx.resume(); return VO.actx; }
 function stGet(text,voice){ var key=voice+"|"+text; VO.abuf=VO.abuf||{}; if(!VO.abuf[key]){ VO.abuf[key]=cap.voice.speak(text,voice).then(function(ab){ return stCtx().decodeAudioData(ab); }); VO.abuf[key]["catch"](function(){ delete VO.abuf[key]; }); } return VO.abuf[key]; }
 function stAhead(k,g,id,end){ if(g!==VO.gen||k>=Math.min(end,VO.lines.length)) return; stGet(VO.lines[k].say,id).then(function(){ stAhead(k+1,g,id,end); },noop); }
 function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2), WAIT="Preparing the voice\u2026"; if(g!==VO.gen) return; if(k>=L.length){ voDone(); return; } VO.hold=true;
@@ -901,7 +907,7 @@ function stPlay(k,g){ var L=VO.lines, id=VO.voice.slice(2), WAIT="Preparing the 
       voLine(k,g); VO.est=Math.max(.3,buf.duration); VO.el0=0; VO.hold=false; src.onended=function(){ if(g===VO.gen&&VO.asrc===src) stPlay(k+1,g); }; src.start();
       stAhead(k+1,g,id,id.indexOf("pg")===0?L.length:k+2); },
     function(e){ clearTimeout(slow); if(g===VO.gen) voFail({code:"voice",message:e&&e.message}); }); }
-function voStop(discard){ VO.gen++; voHalt(false); VO.on=false; VO.paused=false; VO.wantRec=false; if(VO.rec) recClose(discard); voUI(); }
+function voStop(discard){ VO.gen++; VO.pending=false; voHalt(false); VO.on=false; VO.paused=false; VO.wantRec=false; if(VO.rec) recClose(discard); voUI(); }
 function voDone(){ VO.gen++; cancelAnimationFrame(VO.raf); VO.on=false; VO.paused=false; VO.idx=VO.lines.length; voCaption();
   if(VO.rec){ var R=VO.rec; recFrame(); setTimeout(function(){ if(VO.rec===R){ recClose(false); voUI(); } },700); } voUI(); }
 function voLine(k,g){ if(g!==VO.gen||k===VO.idx) return; var l=VO.lines[k], n; if(!l) return; VO.idx=k; VO.el0=0; VO.est=Math.max(1.6,l.say.length/14.5);
@@ -933,17 +939,17 @@ function voBegin(i){ var g=++VO.gen, L=VO.lines, id=VO.voice, mode=voMode(); voH
   else if(!VO.muted) voSay("No voice is available in this window. Showing captions only.");
   VO.lastTs=0; VO.raf=requestAnimationFrame(voTick); voUI(); }
 function voPlay(){ var u=VO.ui, s=VO.slide; if(!u||!s) return; VO.auto=true;
-  if(VO.on&&VO.paused){ if(voMode()!==VO.mode){ voBegin(Math.max(0,VO.idx)); return; } VO.paused=false; VO.lastTs=0;
+  if(VO.on&&VO.paused){ if(voMode()!==VO.mode||VO.mode==="browser"){ voBegin(Math.max(0,VO.idx)); return; } VO.paused=false; VO.lastTs=0;
     if(VO.mode==="tts") cap.tts.resume()["catch"](noop); else if(VO.mode==="browser"){ try{ speechSynthesis.resume(); }catch(e){} } else if(VO.mode==="studio"&&VO.actx) VO.actx.resume(); voUI(); return; }
-  if(VO.on) return; var g=++VO.gen, fresh=!(s.narr&&s.narr.sig===sigOf(s))&&!!cap.sample&&!cur.course.example; u.play.disabled=true; u.msg.textContent=fresh?"Writing the narration for this slide…":"";
+  if(VO.on) return; var g=++VO.gen, fresh=!(s.narr&&s.narr.sig===sigOf(s))&&!!cap.sample&&!cur.course.example; VO.pending=true; voUI(); u.msg.textContent=fresh?"Writing the narration for this slide…":"";
   ensureNarr(s).then(null,function(e){ if(g===VO.gen&&VO.ui===u) u.msg.textContent=errCopy(e)+" Reading the slide text instead."; return fallbackNarr(s); })
-    .then(function(L){ if(g!==VO.gen||VO.ui!==u) return; if(u.msg.textContent.indexOf("Writing")===0) u.msg.textContent="";
+    .then(function(L){ if(g!==VO.gen||VO.ui!==u) return; VO.pending=false; if(u.msg.textContent.indexOf("Writing")===0) u.msg.textContent="";
       if(!L.length){ VO.wantRec=false; u.msg.textContent="There is nothing to read on this slide."; voUI(); return; }
       var flat=L.every(function(l){ return !l.at; })&&VO.box&&VO.box._scene, n=L.length;
       VO.lines=L.map(function(l,k){ return {say:l.say,at:flat?k/n:num(l.at,0),set:l.set||null,step:l.step==null?null:l.step}; });
       if(VO.wantRec){ VO.wantRec=false; if(!recOpen()) u.msg.textContent="This browser could not start a recording."; }
       voBegin(0); }); }
-function voPause(){ if(!VO.on||VO.paused) return; VO.paused=true; VO.auto=false; if(VO.mode==="tts") cap.tts.pause()["catch"](noop); else if(VO.mode==="browser"){ try{ speechSynthesis.pause(); }catch(e){} } else if(VO.mode==="studio"&&VO.actx) VO.actx.suspend(); voUI(); }
+function voPause(){ if(VO.pending&&!VO.on){ VO.gen++; VO.pending=false; VO.auto=false; voSay(""); voUI(); return; } if(!VO.on||VO.paused) return; VO.paused=true; VO.auto=false; if(VO.mode==="tts") cap.tts.pause()["catch"](noop); else if(VO.mode==="browser"){ VO.gen++; try{ speechSynthesis.cancel(); VO.cut=Date.now(); }catch(e){} VO.uts=[]; } else if(VO.mode==="studio"&&VO.actx) VO.actx.suspend(); voUI(); }
 
 function recOpen(){ var cv=VO.box&&VO.box.querySelector("canvas"); if(!cv||!window.MediaRecorder) return false;
   var snd=voMode()==="studio", mime=(snd?["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]:["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"]).filter(function(m){ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })[0]; if(!mime) return false;
@@ -974,7 +980,7 @@ function voiceBar(s,vb){ var orb=function(name,label,fn){ var b=el("button",{cls
     rec=orb("rec","Record this figure as a video",recToggle), sel=el("select",{"aria-label":"Voice"}),
     again=el("button",{cls:"btn small",type:"button",text:"Save last recording"}), msg=el("p",{cls:"note"}), capb=el("div",{cls:"captions"});
   rec.classList.add("rec"); again.addEventListener("click",recOffer);
-  sel.addEventListener("change",function(){ VO.pref=VO.voice=sel.value; lsSet("pt-voice2",VO.pref); if(VO.on&&!VO.paused) voBegin(Math.max(0,VO.idx)); });
+  sel.addEventListener("change",function(){ VO.pref=VO.voice=sel.value; lsSet("pt-voice3",VO.pref); if(VO.on&&!VO.paused) voBegin(Math.max(0,VO.idx)); });
   VO.ui={play:play,pause:pause,mute:mute,rec:rec,sel:sel,again:again,msg:msg,cap:capb}; VO.box=vb||null; VO.slide=s; VO.lines=[]; VO.idx=-1; voFill(); voUI();
   return el("div",{cls:"voice"},[el("div",{cls:"row"},[play,pause,mute,rec,sel,again]),msg,capb]); }
 try{ if(window.speechSynthesis&&speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged",voFill); }catch(e){}
