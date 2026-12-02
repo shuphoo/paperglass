@@ -66,6 +66,7 @@ textarea{min-height:120px;resize:vertical}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion: reduce){.agent.running .dot{animation:none}}
 .agent b{font-weight:600} .agent small{color:var(--muted);display:block}
+.clock{font-family:var(--mono);font-size:.92rem;font-variant-numeric:tabular-nums;margin:0;max-width:none}
 .agent .st{font-family:var(--mono);font-size:.78rem;color:var(--muted);text-align:right}
 .lib{display:flex;flex-direction:column;gap:8px}
 .lib .item{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
@@ -382,7 +383,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
             <div><b>Guide</b>Walks through the paper itself, step by step, using only numbers that are in the text.</div>
             <div><b>Skeptic</b>Lists what to doubt, writes a self-test and suggests what to read next.</div>
           </div>
-          <p class="note">Every figure is checked by the page after it is written. Figures that fail go back to a repair agent once. A build makes about 6 to 14 requests to the model you chose in Settings and usually takes a few minutes.</p>
+          <p class="note">Every figure is checked by the page after it is written. Figures that fail go back to a repair agent once. A build makes about 7 to 15 requests to the model you chose in Settings and usually takes a few minutes.</p>
         </div>
         <div class="panel">
           <h3>Your courses</h3>
@@ -399,6 +400,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
       <div class="row" style="justify-content:space-between"><h3 id="buildTitle">Building your course</h3>
         <div class="row"><button class="btn small" id="stopBtn">Stop</button><button class="btn small" id="retryBtn" hidden>Retry what failed</button><button class="btn small primary" id="openPartial" hidden>Open what is ready</button></div></div>
       <div class="agents" id="agents"></div>
+      <p class="clock" id="buildClock" role="timer" aria-live="off"></p>
       <p class="note" id="buildMsg">Agents show "thinking" for up to a minute before they start writing.</p>
     </div>
   </section>
@@ -1158,8 +1160,14 @@ function pTeacher(map,group){ return "You are a TEACHER agent in a tutoring syst
  +"\n\nPaper map:\n"+JSON.stringify(map)+"\n\nYour concepts:\n"+JSON.stringify(group)
  +"\n\nFor EACH concept write 2 or 3 slides:\n- Slide 1, intuition: plain words and one concrete example with small numbers. Add a scene that shows the idea happening to concrete objects.\n- Slide 2, the maths: one equation with a full legend, and a scene with at least one slider in which each term of the equation is a visible object or motion (use a function plot only if the equation is literally a curve the learner must read). Include \"search\" queries.\n- Slide 3, the link: \"paper_link\" saying exactly where the paper uses it, plus a \"check\" question that tests understanding, not recall.\nMerge slides 2 and 3 when the concept is simple.\n\n"
  +SLIDE_DOC+"\n\n"+VIZ_DOC+'\n\nReply with only a JSON array: [{"concept":"name exactly as given","slides":[...]}]'; }
-function pGuide(map,text){ return "You are the GUIDE agent in a tutoring system. The learner has just studied the prerequisite concepts. Write the chapter that walks through the paper itself.\n\nLearner: "+LEARNER()+"\n\nPaper map (from the Reader agent):\n"+JSON.stringify(mapBrief(map))
- +"\n\nWrite 9 to 14 slides in this order: the problem and why earlier approaches fall short; the key idea in one picture (diagram); one slide per method step, each with its main equation, a legend, and an animated scene that shows what the step does to this paper's actual objects (its inputs, its model parts, its outputs); how the pieces connect at training time and at test time (diagram); the main results as bars using ONLY numbers printed in the paper; what the ablations show. Every slide needs a \"paper_link\" naming the section, equation or table it comes from. Add a \"check\" question on about every third slide. Rebuild garbled equations and mark them reconstructed.\n\n"
+function pGuide(map,text,part){ var steps=(map&&Array.isArray(map.method)?map.method:[]).map(function(x){ return str(x&&x.name,80); }).filter(Boolean), h=Math.ceil(steps.length/2),
+    mine=part===1?steps.slice(0,h):steps.slice(h), other=part===1?steps.slice(h):steps.slice(0,h), list=function(a){ return a.length?a.map(function(n){ return "\""+n+"\""; }).join(", "):"none"; },
+    stepLine="one slide for EACH of these method steps and no others: "+list(mine)+". Each has its main equation, a legend, and an animated scene that shows what the step does to this paper's actual objects (its inputs, its model parts, its outputs)";
+  return "You are the GUIDE agent in a tutoring system. The learner has just studied the prerequisite concepts. The chapter that walks through the paper itself is written by two Guide agents at the same time; you write the "+(part===1?"FIRST":"SECOND")+" half.\n\nLearner: "+LEARNER()+"\n\nPaper map (from the Reader agent):\n"+JSON.stringify(mapBrief(map))
+ +"\n\n"+(part===1
+   ?"The other agent covers these method steps: "+list(other)+", then how the pieces connect, the results and the ablations. Do not cover any of that.\n\nWrite 4 to 8 slides in this order: the problem and why earlier approaches fall short; the key idea in one picture (diagram); "+stepLine+"."
+   :"The other agent has already covered the problem, the key idea, and these method steps: "+list(other)+". Do not repeat them, and do not re-introduce the paper.\n\nWrite 4 to 8 slides in this order: "+(mine.length?stepLine+"; ":"")+"how the pieces connect at training time and at test time (diagram); the main results as bars using ONLY numbers printed in the paper; what the ablations show.")
+ +" Every slide needs a \"paper_link\" naming the section, equation or table it comes from. Add a \"check\" question on about every third slide. Rebuild garbled equations and mark them reconstructed. Use the same names and symbols as the paper map, so the two halves read as one chapter.\n\n"
  +SLIDE_DOC+"\n\n"+VIZ_DOC+'\n\nReply with only a JSON object: {"slides":[...]}\n\nPAPER TEXT:\n'+text; }
 function pSkeptic(map,text){ return "You are the SKEPTIC agent in a tutoring system. Your job is to make the learner a critical reader of this paper.\n\nLearner: "+LEARNER()+"\n\nPaper map:\n"+JSON.stringify(mapBrief(map))
  +'\n\nReply with only a JSON object {"doubts":[...],"quiz":[...],"next":[...]} where:\n- "doubts": 5 to 8 slides. Each names ONE specific caveat, hidden assumption, unfair comparison, or limit on what the headline numbers mean, grounded in a sentence or number from the paper text. Say what a careful reader should check. No generic complaints.\n- "quiz": 6 to 8 slides, each with an empty-ish body and a "check" question that requires connecting two ideas from the paper.\n- "next": 5 items {"label":"what to read or watch next and why, one sentence","q":"a web search query that finds it"}, ordered from most useful.\n\n'
@@ -1167,23 +1175,48 @@ function pSkeptic(map,text){ return "You are the SKEPTIC agent in a tutoring sys
 
 /* ============ build orchestration ============ */
 var B=null;
-function addTask(id,label,desc,make){ B.tasks.push({id:id,label:label,desc:desc,make:make,state:"waiting",chars:0,err:"",result:null,ctl:null}); }
-function renderBoard(){ var box=$("agents"); box.textContent=""; B.tasks.forEach(function(t){ var st=t.state==="waiting"?"waiting":t.state==="running"?(t.note||(t.chars?"writing · "+t.chars+" chars":"thinking…")):t.state==="done"?"done":t.err;
+function addTask(id,label,desc,make){ B.tasks.push({id:id,label:label,desc:desc,make:make,state:"waiting",chars:0,err:"",result:null,ctl:null,t0:0,t1:0}); }
+/* ---- build clock: time so far, and a rough estimate of what is left ---- */
+var WORKERS=3, DUR0={reader:100,teach:150,guide:200,skeptic:150};
+function kindOf(t){ return t.id.indexOf("teach")===0?"teach":t.id.indexOf("guide")===0?"guide":t.id; }
+function durAll(){ try{ var o=JSON.parse(localStorage.getItem("pt-dur")||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+function durOf(kind){ var d=durAll()[kind+":"+B.tier]; return d&&isFinite(d.avg)&&d.avg>5?d.avg:(DUR0[kind]||150); }
+function durNote(t){ var k=kindOf(t)+":"+B.tier, o=durAll(), d=o[k]||{n:0,avg:0}, sec=(t.t1-t.t0)/1000; if(!(sec>3)) return;
+  d.avg=(d.avg*d.n+sec)/(d.n+1); d.n=Math.min(4,d.n+1); o[k]=d; try{ localStorage.setItem("pt-dur",JSON.stringify(o)); }catch(e){} }
+function mmss(ms){ var x=Math.max(0,Math.round(ms/1000)); return Math.floor(x/60)+":"+("0"+x%60).slice(-2); }
+function etaSec(){ var now=Date.now(), run=[], queue=[], rd=B.tasks[0], lead=0, t=0, m;
+  var left=function(x){ return Math.max(20,durOf(kindOf(x))-(now-x.t0)/1000); };
+  if(rd.state!=="done"){ lead=rd.state==="running"?left(rd):durOf("reader"); queue=[durOf("guide"),durOf("guide"),durOf("skeptic"),durOf("teach"),durOf("teach"),durOf("teach"),durOf("teach")]; }
+  else B.tasks.forEach(function(x){ if(x.state==="running") run.push(left(x)); else if(x.state==="waiting") queue.push(durOf(kindOf(x))); });
+  while(run.length<WORKERS&&queue.length) run.push(queue.shift());
+  while(run.length){ m=Math.min.apply(null,run); t+=m; run=run.map(function(v){ return v-m; }).filter(function(v){ return v>1e-6; }); while(run.length<WORKERS&&queue.length) run.push(queue.shift()); }
+  return lead+t; }
+function renderClock(){ var c=$("buildClock"); if(!c||!B) return; var running=B.tasks.some(function(t){ return t.state==="running"; });
+  if(!B.t0){ c.textContent=""; return; }
+  if(!running){ c.textContent="Time so far "+mmss((B.tEnd||Date.now())-B.t0); return; }
+  var e=etaSec(); c.textContent="Time so far "+mmss(Date.now()-B.t0)+"  ·  "+(e<60?"under a minute left":"about "+Math.ceil(e/60)+" min left")+" (rough estimate)"; }
+function clockOn(){ var b=B; if(b.tick) return; if(!b.t0) b.t0=Date.now(); b.tEnd=0;
+  b.tick=setInterval(function(){ if(B!==b||!b.tasks.some(function(t){ return t.state==="running"; })){ clearInterval(b.tick); b.tick=null; b.tEnd=Date.now(); if(B===b) renderClock(); return; } renderBoard(); },1000); }
+function renderBoard(){ var box=$("agents"); box.textContent=""; B.tasks.forEach(function(t){ var st=t.state==="waiting"?"waiting":t.state==="running"?(t.note||(t.chars?"writing · "+t.chars+" chars":"working…"))+" · "+mmss(Date.now()-t.t0):t.state==="done"?"done"+(t.t1>t.t0?" · "+mmss(t.t1-t.t0):""):t.err;
     box.appendChild(el("div",{cls:"agent "+t.state},[el("span",{cls:"dot"}),el("div",null,[el("b",{text:t.label}),el("small",{text:t.desc})]),el("span",{cls:"st",text:st})])); });
   var failed=B.tasks.some(function(t){ return t.state==="failed"; }), running=B.tasks.some(function(t){ return t.state==="running"; }), ready=B.map&&B.tasks.filter(function(t){ return t.state==="done"; }).length>=2;
-  $("retryBtn").hidden=!failed||running; $("stopBtn").hidden=!running; $("openPartial").hidden=!(ready&&!running&&failed); }
-function runTask(t){ t.state="running"; t.chars=0; t.err=""; t.ctl=new AbortController(); renderBoard(); var last=0;
+  renderClock(); $("retryBtn").hidden=!failed||running; $("stopBtn").hidden=!running; $("openPartial").hidden=!(ready&&!running&&failed); }
+function runTask(t){ t.state="running"; t.chars=0; t.err=""; t.t0=Date.now(); t.t1=0; t.ctl=new AbortController(); clockOn(); renderBoard(); var last=0;
   return cap.sample.json(t.make(),{modelTier:B.tier,signal:t.ctl.signal,onText:function(u){ t.chars=u.text.length; var now=Date.now(); if(now-last>700){ last=now; renderBoard(); } }})
-    .then(function(r){ t.result=r; return repairFigures(t).then(function(){ t.state="done"; renderBoard(); }); },function(e){ t.state="failed"; t.err=errCopy(e); t.code=e&&e.code; renderBoard(); }); }
+    .then(function(r){ t.result=r; return repairFigures(t).then(function(){ t.state="done"; t.t1=Date.now(); durNote(t); renderBoard(); }); },function(e){ t.state="failed"; t.t1=Date.now(); t.err=errCopy(e); t.code=e&&e.code; renderBoard(); }); }
 function pool(fns,n){ var i=0; var worker=function(){ if(i>=fns.length||B.stopped) return Promise.resolve(); var f=fns[i++]; return f().then(worker); }; var ws=[]; for(var k=0;k<n;k++) ws.push(worker()); return Promise.all(ws); }
 function advance(){ B.stopped=false; var rd=B.tasks[0], first=Promise.resolve();
   if(rd.state!=="done") first=runTask(rd).then(function(){ if(rd.state!=="done") return; var m=rd.result||{}; if(!Array.isArray(m.concepts)||!m.concepts.length){ rd.state="failed"; rd.err="The Reader returned no concept list. Retry."; return; }
       m.concepts=m.concepts.slice(0,12); B.map=m; $("buildTitle").textContent="Building: "+str(m.title,90);
       for(var k=0;k<m.concepts.length;k+=3) (function(group,ix){ addTask("teach"+ix,"Teacher "+(ix+1),group.map(function(c){ return str(c&&c.name,40); }).join(" · "),function(){ return pTeacher(mapBrief(B.map),group); }); })(m.concepts.slice(k,k+3),k/3);
-      addTask("guide","Guide","Walks through the paper step by step",function(){ return pGuide(B.map,B.text); });
-      addTask("skeptic","Skeptic","What to doubt, self-test, what to read next",function(){ return pSkeptic(B.map,B.text); }); });
+      /* the long jobs go to the front of the queue: the two Guide halves and the Skeptic start at once, Teachers fill in behind */
+      var teachers=B.tasks.splice(1);
+      addTask("guide1","Guide · method","The problem, the key idea and the first method steps",function(){ return pGuide(B.map,B.text,1); });
+      addTask("guide2","Guide · results","The remaining steps, how it fits together, results and ablations",function(){ return pGuide(B.map,B.text,2); });
+      addTask("skeptic","Skeptic","What to doubt, self-test, what to read next",function(){ return pSkeptic(B.map,B.text); });
+      teachers.forEach(function(t){ B.tasks.push(t); }); });
   return first.then(function(){ renderBoard(); if(rd.state!=="done") return; var todo=B.tasks.filter(function(t){ return t.state!=="done"; });
-    return pool(todo.map(function(t){ return function(){ return runTask(t); }; }),2).then(function(){ renderBoard();
+    return pool(todo.map(function(t){ return function(){ return runTask(t); }; }),WORKERS).then(function(){ renderBoard();
       if(B.tasks.every(function(t){ return t.state==="done"; })) finish(); else $("buildMsg").textContent=B.stopped?"Stopped. Retry to continue from where it stopped.":"Some agents failed. Retry them, or open what is ready."; }); }); }
 function assemble(){ var m=B.map, chapters=[], done=function(id){ var t=B.tasks.filter(function(x){ return x.id===id; })[0]; return t&&t.state==="done"?t.result:null; };
   chapters.push({title:"The big picture",slides:normSlides([
@@ -1191,7 +1224,7 @@ function assemble(){ var m=B.map, chapters=[], done=function(id){ var t=B.tasks.
     {title:"How the method fits together",body:[str(m.why_it_matters,600)||"The whole method in one diagram."],viz:m.overview},
     {title:"What you will learn first",body:["Before the paper itself, the course builds these ideas in order: "+m.concepts.map(function(c){ return str(c&&c.name,60); }).join(", ")+"."]}])});
   B.tasks.forEach(function(t){ if(t.id.indexOf("teach")!==0||t.state!=="done") return; (Array.isArray(t.result)?t.result:[]).forEach(function(c){ var sl=normSlides(c&&c.slides); if(sl.length) chapters.push({title:str(c.concept,70)||"Concept",slides:sl}); }); });
-  var g=done("guide"); if(g){ var gs=normSlides(g.slides); if(gs.length) chapters.push({title:"The paper, step by step",slides:gs}); }
+  var g1=done("guide1"), g2=done("guide2"), gs=normSlides(g1&&g1.slides).concat(normSlides(g2&&g2.slides)); if(gs.length) chapters.push({title:"The paper, step by step",slides:gs});
   var sk=done("skeptic"); if(sk){ var d=normSlides(sk.doubts), q=normSlides(sk.quiz); if(d.length) chapters.push({title:"What to doubt",slides:d}); if(q.length) chapters.push({title:"Self-test",slides:q});
     if(Array.isArray(sk.next)&&sk.next.length) chapters.push({title:"Where to go next",slides:normSlides([{title:"Read and watch next",body:["Each link opens a web search, so it cannot be a dead or invented address."],links:sk.next}])}); }
   return {id:B.id,title:str(m.title,160)||"Untitled paper",created:new Date().toISOString().slice(0,10),map:m,chapters:chapters,text:B.text}; }
@@ -1223,9 +1256,9 @@ $("goHome").addEventListener("click",function(){ if(B&&B.tasks.some(function(t){
 $("prev").addEventListener("click",function(){ go(-1); }); $("next").addEventListener("click",function(){ go(1); });
 document.addEventListener("keydown",function(e){ if($("deck").hidden) return; var t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT") return; if(e.key==="ArrowRight") go(1); else if(e.key==="ArrowLeft") go(-1); });
 $("buildBtn").addEventListener("click",function(){ if(!cap.sample||paper.text.length<1500) return;
-  B={id:Date.now().toString(36),text:paper.text.slice(0,300000),tier:$("tier").value,tasks:[],map:null,stopped:false};
+  B={id:Date.now().toString(36),text:paper.text.slice(0,300000),tier:$("tier").value,tasks:[],map:null,stopped:false,t0:0,tEnd:0,tick:null};
   addTask("reader","Reader","Maps the paper: claim, method, equations, numbers, prerequisite concepts",function(){ return pReader(B.text); });
-  $("buildTitle").textContent="Building your course"; $("buildMsg").textContent="Agents show \"thinking\" for up to a minute before they start writing."; show("build"); renderBoard(); advance(); });
+  $("buildTitle").textContent="Building your course"; $("buildMsg").textContent="The Reader goes first. After it, three agents work at a time."; show("build"); renderBoard(); advance(); });
 $("stopBtn").addEventListener("click",function(){ if(!B) return; B.stopped=true; B.tasks.forEach(function(t){ if(t.state==="running"&&t.ctl) t.ctl.abort(); }); });
 $("retryBtn").addEventListener("click",function(){ if(B) advance(); });
 $("openPartial").addEventListener("click",function(){ if(B&&B.map) finish(); });

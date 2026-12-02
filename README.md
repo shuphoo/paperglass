@@ -66,7 +66,7 @@ A window opens. The first time, it asks which model should write your courses. A
 
 1. Drop a PDF (or paste text).
 2. Pick your starting level and anything you already know.
-3. Press **Build my course** and watch the agents work. A build takes a few minutes.
+3. Press **Build my course** and watch the agents work. A build takes a few minutes. The build screen shows the time so far, how long each agent took, and a rough estimate of the time left. The estimate starts as a guess and gets better after your first build, because Paperglass remembers how long each agent took on your computer and model.
 
 **Open the example deck** works without any model, so you can try the figures and the voice controls straight away.
 
@@ -98,7 +98,7 @@ Where to get a key:
 
 Paste the key into **Settings → API key** and press **Save**. The key is stored in `~/.paperglass/config.json` on your computer and is sent only to the provider you chose.
 
-A build sends the paper's text (up to 300,000 characters) to the model about 6 to 14 times, so it costs real money on paid APIs. Small local models with short context windows will struggle with full papers.
+A build sends the paper's text (up to 300,000 characters) to the model about 7 to 15 times, so it costs real money on paid APIs. Small local models with short context windows will struggle with full papers.
 
 With Claude, Paperglass turns on Anthropic's server-side fallback, so a request that one model declines is retried on another model automatically.
 
@@ -164,8 +164,10 @@ PDF ──> Reader ──> Teachers (in parallel) ──┐
 
 - **Reader** maps the paper: the claim, the method steps, the equations, the numbers, the terms, and the concepts you need first.
 - **Teachers** each take a few concepts and write slides with an equation and a figure.
-- **Guide** walks through the paper itself, using only numbers that are in the text.
+- **Guide** walks through the paper itself, using only numbers that are in the text. It is the biggest job, so it is split into two halves (method, then results) that are written at the same time.
 - **Skeptic** lists what to doubt, writes a self-test and suggests what to read next.
+
+The Reader goes first. After it, three agents work at a time, with the long jobs (both Guide halves and the Skeptic) started first.
 
 Agents never write code that runs on your machine. A figure is a small JSON description (shapes, motion formulas, sliders) that Paperglass draws with its own fixed renderer. Before a figure is shown, the page dry-runs it; figures that fail go back to a repair agent once.
 
