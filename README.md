@@ -102,6 +102,15 @@ A build sends the paper's text (up to 300,000 characters) to the model about 7 t
 
 With Claude, Paperglass turns on Anthropic's server-side fallback, so a request that one model declines is retried on another model automatically.
 
+## Share a course
+
+Every course under **Your courses** has a **Share** button. It saves the course as one file in your Downloads folder, named like `Paper-title.paperglass.html`. Send that file by email, chat or a shared drive.
+
+- **Anyone can open it.** Double-click the file and it opens in a web browser: the slides, the equations, the figures with their sliders, and narration with the browser's own voice. The person needs no Paperglass, no Python and no API key, only an internet connection for the equations and fonts.
+- **Paperglass users can keep it.** Press **Add a shared course** on the home screen (or drop the file on the paper box). The course joins your courses, and you can use your own voice and ask questions on its slides.
+- **What is inside the file.** The slides, the figures, the Reader's summary of the paper, and the narration for slides that were already played. The paper's own text and your keys are not included.
+- **What a shared file cannot do.** It cannot build new courses, rewrite a slide or write new narration, because it has no model. Slides that were never played are read out from their text instead. Opened in a browser, it has only the browser's voices.
+
 ## Voice
 
 Every slide has four buttons: **Play**, **Pause**, **Mute** and **Record**.
@@ -195,7 +204,7 @@ The server listens on `127.0.0.1` only, checks the request's host, and requires 
 
 ## Status
 
-Version 0.1.0. What has been checked: the server tests pass, and the home screen, settings sheet and example slides render correctly in Edge. The built-in narrator has been run through the local server on one Windows laptop. What has not been confirmed end to end yet: a full course build against a real model API, ElevenLabs narration, the Pause button and speed menu with every kind of voice, and recording with sound. Expect rough edges there, and please open an issue with what you see.
+Version 0.1.0. What has been checked: the server tests pass, and the home screen, settings sheet and example slides render correctly in Edge. The built-in narrator has been run through the local server on one Windows laptop. What has not been confirmed end to end yet: a full course build against a real model API, ElevenLabs narration, sharing a course built by a real model (sharing was checked with a small hand-made course), the Pause button and speed menu with every kind of voice, and recording with sound. Expect rough edges there, and please open an issue with what you see.
 
 ## Development
 

@@ -243,7 +243,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
 .intro button:hover{filter:brightness(1.05)} .intro button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.intro h1{animation:none}.intro{transition:none}}
 </style>
-<script>
+<script id="pg-host">
 /* Paperglass host layer: connects the page to the local Paperglass server (model, storage, voice, settings). */
 (function(){
   "use strict";
@@ -282,6 +282,16 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
       return new Promise(function(res){ setTimeout(res,1000); }).then(function(){ return api("/api/narrator"); }).then(function(r){ return r.ok?r.json():fail(r); }).then(poll); };
     nready=api("/api/narrator",{method:"POST",body:"{}"}).then(function(r){ return r.ok?r.json():fail(r); },down).then(poll);
     nready["catch"](function(){ toast(null); nready=null; }); return nready; }
+
+  /* share: this page, minus the host layer, plus the course's data = one file that opens in any browser */
+  window.PG_HOST={share:function(course){ return fetch(location.pathname,{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(html){
+    var open='<script id="pg-host">', close="<\/script>", a=html.indexOf(open), b=html.indexOf(close,a); if(a<0||b<0) throw {code:"local",message:"The page could not be packed."};
+    var data=JSON.stringify(course).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029"),
+      out=html.slice(0,a)+'<script id="pg-shared" type="application/json">'+data+close+html.slice(b+close.length);
+    out=out.replace(/<title>[^<]*<\/title>/,function(){ return "<title>"+String(course.title||"Course").replace(/&/g,"&amp;").replace(/</g,"&lt;")+" · Paperglass</title>"; });
+    if(out.indexOf(TOKEN)>=0) throw {code:"local",message:"The page could not be packed safely."};
+    var name=(String(course.title||"course").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"course")+".paperglass.html";
+    return downloads.save({filename:name,data:new Blob([out],{type:"text/html"})}).then(function(){ return name; }); }); }};
 
   window.claude={use:function(name){ return ready.then(function(st){
     return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
@@ -341,7 +351,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
 <div class="wrap">
   <div class="top">
     <div class="brand"><span class="logo" aria-hidden="true">P</span><div><h1>Paperglass</h1><span class="tag">Upload a paper. Agents turn it into an interactive course.</span></div></div>
-    <div class="row"><button class="btn" id="installBtn" hidden>Install as app</button><button class="btn" id="goHome" hidden>All courses</button></div>
+    <div class="row"><a class="btn" id="madeWith" hidden href="https://github.com/shuphoo/paperglass" target="_blank" rel="noopener" style="text-decoration:none">Made with Paperglass</a><button class="btn" id="installBtn" hidden>Install as app</button><button class="btn" id="goHome" hidden>All courses</button></div>
   </div>
 
   <!-- HOME -->
@@ -353,7 +363,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
           <b>Drop a PDF here, or click to choose</b>
           <span class="note" id="fileNote">PDF, .txt or .md. The file is read in your browser.</span>
         </div>
-        <input type="file" id="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+        <input type="file" id="file" accept=".pdf,.txt,.md,.html,application/pdf,text/plain,text/html" hidden>
         <button class="btn small" id="pasteToggle" style="align-self:flex-start">Or paste the text instead</button>
         <textarea id="paste" hidden placeholder="Paste the paper's text here"></textarea>
         <h3>2. Tell it who you are</h3>
@@ -388,6 +398,9 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
         <div class="panel">
           <h3>Your courses</h3>
           <div class="lib" id="lib"><p class="note">No saved courses yet. Courses you build appear here.</p></div>
+          <p class="note" id="libMsg" hidden></p>
+          <div class="row"><button class="btn" id="importBtn">Add a shared course</button><span class="note">Got a course file from someone? Add it here, or drop it on the box on the left.</span></div>
+          <input type="file" id="importFile" accept=".html,.htm,text/html" hidden>
           <div class="row"><button class="btn" id="openExample">Open the example deck</button><span class="note">A short hand-written deck that shows every kind of interactive figure.</span></div>
         </div>
       </div>
@@ -859,6 +872,20 @@ var store={ col:null, mem:{index:[],docs:{}},
       .then(function(){ return me.list(); }).then(function(items){ items=items.filter(function(x){ return x.id!==course.id; }); items.unshift({id:course.id,title:course.title,created:course.created}); return me._set("index",{items:items.slice(0,60)}); }); },
   load:function(id){ var me=this; return me._get("c_"+id).then(function(c){ if(!c) return null; c.id=id; return me._get("t_"+id).then(function(t){ c.text=t&&t.text||""; return c; },function(){ c.text=""; return c; }); }); },
   remove:function(id){ var me=this; return me.list().then(function(items){ return me._set("index",{items:items.filter(function(x){ return x.id!==id; })}); }).then(function(){ return me._del("c_"+id); }).then(function(){ return me._del("t_"+id); }); } };
+/* ---- shared courses: a course travels as one HTML file that carries its own data ---- */
+var SHARED=null;
+function cleanCourse(c){ if(!c||typeof c!=="object"||!Array.isArray(c.chapters)) return null;
+  var chapters=c.chapters.slice(0,80).map(function(ch){ var src=ch&&Array.isArray(ch.slides)?ch.slides.slice(0,300):[], slides=[];
+    src.forEach(function(s){ var o=normSlide(s), l; if(!o) return; if(s.narr&&typeof s.narr==="object"){ l=normNarr(s.narr.lines); if(l.length) o.narr={sig:str(s.narr.sig,24),lines:l}; } slides.push(o); });
+    return {title:str(ch&&ch.title,160)||"Chapter",slides:slides}; }).filter(function(ch){ return ch.slides.length; });
+  var id=str(c.id,40), map=null; if(!/^[a-z0-9]{4,24}$/.test(id)) id=Date.now().toString(36);
+  try{ map=c.map&&typeof c.map==="object"?JSON.parse(JSON.stringify(c.map)):null; }catch(e){}
+  return {id:id,title:str(c.title,160)||"Untitled paper",created:/^\d{4}-\d\d-\d\d$/.test(c.created)?c.created:new Date().toISOString().slice(0,10),map:map,chapters:chapters,text:""}; }
+function sharedIn(text){ var m=/<script id="pg-shared" type="application\/json">([\s\S]*?)<\/script>/.exec(String(text||"")), c=null; try{ c=m?cleanCourse(JSON.parse(m[1])):null; }catch(e){} return c&&c.chapters.length?c:null; }
+function libSay(t,bad){ var p=$("libMsg"); p.hidden=!t; p.className=bad?"warn":"note"; p.textContent=t||""; }
+function importShared(text){ var c=sharedIn(text); if(!c){ libSay("That file is not a shared course.",true); return; }
+  store.save(c,null).then(function(){ renderLib(); libSay("Added \""+c.title+"\" to your courses."); },function(){ libSay("The course opened, but it could not be saved to your courses.",true); }); openCourse(c); }
+function readShared(f){ if(!f) return; f.text().then(importShared,function(){ libSay("That file could not be read.",true); }); }
 var withTimeout=function(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("timeout")); },ms); })]); };
 
 /* ============ voice explanation + recording ============ */
@@ -1014,14 +1041,18 @@ try{ if(window.speechSynthesis&&speechSynthesis.addEventListener) speechSynthesi
 
 /* ============ views ============ */
 var cur={course:null,flat:[],at:0};
-function show(view){ ["home","build","deck"].forEach(function(v){ $(v).hidden=v!==view; }); $("goHome").hidden=view==="home"; if(view!=="deck"){ voStop(true); VO.ui=null; VO.box=null; clearViz(); } window.scrollTo(0,0); }
+function show(view){ ["home","build","deck"].forEach(function(v){ $(v).hidden=v!==view; }); $("goHome").hidden=view==="home"||!!SHARED; if(view!=="deck"){ voStop(true); VO.ui=null; VO.box=null; clearViz(); } window.scrollTo(0,0); }
 function clearViz(){ liveViz.forEach(function(v){ try{ v.destroy(); }catch(e){} }); liveViz=[]; }
 function renderLib(){ var box=$("lib"); withTimeout(store.list(),10000).then(function(items){ box.textContent="";
     if(!items.length){ box.appendChild(el("p",{cls:"note",text:"No saved courses yet. Courses you build appear here."})); return; }
-    items.forEach(function(it){ var del=el("button",{cls:"btn small",text:"Delete"}), open=el("button",{cls:"btn small primary",text:"Open"}), armed=false;
+    items.forEach(function(it){ var del=el("button",{cls:"btn small",text:"Delete"}), open=el("button",{cls:"btn small primary",text:"Open"}), share=window.PG_HOST&&PG_HOST.share?el("button",{cls:"btn small",text:"Share"}):null, armed=false;
+      if(share) share.addEventListener("click",function(){ share.disabled=true; libSay("Preparing the file…");
+        store.load(it.id).then(function(c){ if(!c) throw 0; return PG_HOST.share({id:c.id,title:c.title,created:c.created,map:c.map||null,chapters:c.chapters}); })
+          .then(function(name){ share.disabled=false; libSay("Saved to your Downloads folder as "+name+". Send that file to anyone: it opens in a web browser, with nothing to install."); },
+                function(){ share.disabled=false; libSay("That course could not be shared.",true); }); });
       open.addEventListener("click",function(){ open.disabled=true; store.load(it.id).then(function(c){ open.disabled=false; if(c) openCourse(c); else box.appendChild(el("p",{cls:"warn",text:"That course could not be loaded."})); },function(e){ open.disabled=false; box.appendChild(el("p",{cls:"warn",text:"That course could not be opened ("+str(e&&(e.message||e.code)||"unknown error",120)+")."})); }); });
       del.addEventListener("click",function(){ if(!armed){ armed=true; del.textContent="Really delete?"; return; } del.disabled=true; store.remove(it.id).then(renderLib,renderLib); });
-      box.appendChild(el("div",{cls:"item"},[el("span",{text:str(it.title,160)+"  ·  "+str(it.created,10)}),el("div",{cls:"row"},[open,del])])); });
+      box.appendChild(el("div",{cls:"item"},[el("span",{text:str(it.title,160)+"  ·  "+str(it.created,10)}),el("div",{cls:"row"},[open,share,del])])); });
   },function(){ box.textContent=""; box.appendChild(el("p",{cls:"note",text:"Saved courses could not be reached right now."})); }); }
 
 function openCourse(c){ cur.course=c; cur.flat=[]; (c.chapters||[]).forEach(function(ch,ci){ (ch.slides||[]).forEach(function(s,si){ cur.flat.push({ci:ci,si:si}); }); });
@@ -1235,7 +1266,7 @@ var paper={text:"",name:""};
 function setPaper(text,name){ paper.text=text.replace(/\u0000/g,"").trim(); paper.name=name; var n=paper.text.length, ok=n>1500;
   if(name) $("fileNote").textContent=ok?name+" · "+n.toLocaleString()+" characters read"+(n>300000?" (only the first 300,000 are used; that usually drops references and late appendices)":""):"Very little text could be read from that file. If it is a scanned PDF, paste the text instead.";
   $("buildBtn").disabled=!(ok&&cap.sample); $("buildNote").textContent=!cap.sample?"Choose a model in Settings first.":ok?"Ready.":"Choose a paper first."; }
-function readFile(f){ if(!f) return; $("fileNote").textContent="Reading "+f.name+"…";
+function readFile(f){ if(!f) return; if(/\.html?$/i.test(f.name)||f.type==="text/html"){ readShared(f); return; } $("fileNote").textContent="Reading "+f.name+"…";
   if(/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ if(!window.pdfjsLib){ $("fileNote").textContent="The PDF reader did not load. Paste the paper's text instead."; return; }
     f.arrayBuffer().then(function(buf){ return pdfjsLib.getDocument({data:buf}).promise; }).then(function(doc){ var out="", p=1, n=Math.min(doc.numPages,80);
       var nextPage=function(){ if(p>n||out.length>190000) return out; return doc.getPage(p++).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ tc.items.forEach(function(it){ out+=str(it.str,2000)+(it.hasEOL?"\n":" "); }); out+="\n\n"; $("fileNote").textContent="Reading page "+(p-1)+" of "+n+"…"; return nextPage(); }); };
@@ -1252,6 +1283,8 @@ $("drop").addEventListener("drop",function(e){ readFile(e.dataTransfer&&e.dataTr
 $("pasteToggle").addEventListener("click",function(){ $("paste").hidden=!$("paste").hidden; });
 $("paste").addEventListener("input",function(){ setPaper($("paste").value,"Pasted text"); });
 $("openExample").addEventListener("click",function(){ openCourse(EXAMPLE); });
+$("importBtn").addEventListener("click",function(){ $("importFile").value=""; $("importFile").click(); });
+$("importFile").addEventListener("change",function(){ readShared($("importFile").files[0]); });
 $("goHome").addEventListener("click",function(){ if(B&&B.tasks.some(function(t){ return t.state==="running"; })){ show("build"); return; } show("home"); renderLib(); });
 $("prev").addEventListener("click",function(){ go(-1); }); $("next").addEventListener("click",function(){ go(1); });
 document.addEventListener("keydown",function(e){ if($("deck").hidden) return; var t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT") return; if(e.key==="ArrowRight") go(1); else if(e.key==="ArrowLeft") go(-1); });
@@ -1267,6 +1300,8 @@ $("openPartial").addEventListener("click",function(){ if(B&&B.map) finish(); });
 (function(){ var C=window.claude, use=function(n){ try{ return C&&C.use?C.use(n).then(function(v){ return v; },function(){ return null; }):Promise.resolve(null); }catch(e){ return Promise.resolve(null); } };
   if(window.pdfjsLib){ try{ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }catch(e){} }
   renderLib();
+  (function(){ var n=document.getElementById("pg-shared"); if(!n) return; try{ SHARED=cleanCourse(JSON.parse(n.textContent)); }catch(e){ SHARED=null; }
+    if(SHARED&&SHARED.chapters.length){ $("madeWith").hidden=false; document.title=SHARED.title+" · "+document.title; var tg=document.querySelector(".brand .tag"); if(tg) tg.textContent=SHARED.title; openCourse(SHARED); } else SHARED=null; })();
   use("desktop").then(function(d){ if(!d) return;
     try{ if(d.dock&&d.dock.setIcon){ var ic=document.createElement("canvas"); ic.width=ic.height=256; var q=ic.getContext("2d"); q.fillStyle="#0b57d0"; q.beginPath(); q.arc(128,128,128,0,6.2832); q.fill();
         q.fillStyle="#ffffff"; q.fillRect(62,70,58,116); q.fillRect(136,70,58,116); q.fillStyle="#0b57d0"; q.fillRect(74,92,34,8); q.fillRect(74,112,34,8); q.fillRect(74,132,34,8); q.fillRect(148,92,34,8); q.fillRect(148,112,34,8); q.fillRect(148,132,24,8);
