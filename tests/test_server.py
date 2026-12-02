@@ -10,6 +10,8 @@ import urllib.request
 
 _home = tempfile.TemporaryDirectory()
 os.environ["PAPERGLASS_HOME"] = _home.name
+_shared = tempfile.TemporaryDirectory()
+os.environ["PAPERGLASS_SHARE_DIR"] = _shared.name
 for _name in ("PAPERGLASS_PROVIDER", "PAPERGLASS_MODEL", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ELEVENLABS_API_KEY"):
     os.environ.pop(_name, None)
 
@@ -79,6 +81,20 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(json.loads(self.call("GET", "/api/store/c_1")[1]), {"exists": True, "data": {"title": "T", "n": [1, 2]}})
         self.assertEqual(self.call("DELETE", "/api/store/c_1")[0], 200)
         self.assertFalse(json.loads(self.call("GET", "/api/store/c_1")[1])["exists"])
+
+    def test_share_writes_one_file_and_cleans_the_name(self):
+        page = "<!doctype html><html><body>café</body></html>"
+        status, body = self.call("POST", "/api/share", {"name": "../../My course: v2/x", "html": page})
+        self.assertEqual(status, 200)
+        answer = json.loads(body)
+        self.assertEqual(answer["name"], "My-course-v2-x.paperglass.html")
+        self.assertTrue(os.path.samefile(os.path.dirname(answer["path"]), _shared.name))
+        with open(answer["path"], encoding="utf-8") as f:
+            self.assertEqual(f.read(), page)
+        self.assertEqual(os.listdir(_shared.name), ["My-course-v2-x.paperglass.html"])
+
+    def test_share_refuses_something_that_is_not_a_page(self):
+        self.assertEqual(self.call("POST", "/api/share", {"name": "x", "html": "hello"})[0], 400)
 
     def test_store_rejects_path_tricks(self):
         self.assertEqual(self.call("GET", "/api/store/..%2Fconfig")[0], 400)

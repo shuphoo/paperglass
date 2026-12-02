@@ -290,8 +290,9 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
       out=html.slice(0,a)+'<script id="pg-shared" type="application/json">'+data+close+html.slice(b+close.length);
     out=out.replace(/<title>[^<]*<\/title>/,function(){ return "<title>"+String(course.title||"Course").replace(/&/g,"&amp;").replace(/</g,"&lt;")+" · Paperglass</title>"; });
     if(out.indexOf(TOKEN)>=0) throw {code:"local",message:"The page could not be packed safely."};
-    var name=(String(course.title||"course").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"course")+".paperglass.html";
-    return downloads.save({filename:name,data:new Blob([out],{type:"text/html"})}).then(function(){ return name; }); }); }};
+    var name=(String(course.title||"course").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"course");
+    /* the server writes the file: a browser holds back downloaded HTML files until the user confirms them */
+    return api("/api/share",{method:"POST",body:JSON.stringify({name:name,html:out})}).then(function(r){ return r.ok?r.json():fail(r); },down).then(function(j){ return j.path||j.name; }); }); }};
 
   window.claude={use:function(name){ return ready.then(function(st){
     return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
@@ -1061,7 +1062,7 @@ function renderLib(){ var box=$("lib"); withTimeout(store.list(),10000).then(fun
         store.load(it.id).then(function(c){ if(!c) throw 0;
             return narrAll(c,function(d,n){ libSay("Writing the narration for slides that have none yet: "+d+" of "+n+". Keep this window open."); })
               .then(function(r){ missed=r.missed; libSay("Preparing the file…"); return PG_HOST.share({id:c.id,title:c.title,created:c.created,map:c.map||null,chapters:c.chapters}); }); })
-          .then(function(name){ share.disabled=false; libSay("Saved to your Downloads folder as "+name+". Send that file to anyone: it opens in a web browser, with nothing to install."
+          .then(function(name){ share.disabled=false; libSay("Saved as "+name+". Send that file to anyone: it opens in a web browser, with nothing to install."
               +(missed?" Narration could not be written for "+missed+" slide"+(missed>1?"s":"")+"; "+(missed>1?"those are":"that one is")+" read out from the slide text instead.":"")); },
                 function(){ share.disabled=false; libSay("That course could not be shared.",true); }); });
       open.addEventListener("click",function(){ open.disabled=true; store.load(it.id).then(function(c){ open.disabled=false; if(c) openCourse(c); else box.appendChild(el("p",{cls:"warn",text:"That course could not be loaded."})); },function(e){ open.disabled=false; box.appendChild(el("p",{cls:"warn",text:"That course could not be opened ("+str(e&&(e.message||e.code)||"unknown error",120)+")."})); }); });

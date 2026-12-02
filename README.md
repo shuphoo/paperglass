@@ -104,7 +104,7 @@ With Claude, Paperglass turns on Anthropic's server-side fallback, so a request 
 
 ## Share a course
 
-Every course under **Your courses** has a **Share** button. It saves the course as one file in your Downloads folder, named like `Paper-title.paperglass.html`. Send that file by email, chat or a shared drive.
+Every course under **Your courses** has a **Share** button. It saves the course as one file in your Downloads folder, named like `Paper-title.paperglass.html`, and on Windows and macOS opens the folder with the file selected. The message under the course list shows the full path. Send that file by email, chat or a shared drive.
 
 - **Anyone can open it.** Double-click the file and it opens in a web browser: the slides, the equations, the figures with their sliders, and narration with the browser's own voice. The person needs no Paperglass, no Python and no API key, only an internet connection for the equations and fonts.
 - **Paperglass users can keep it.** Press **Add a shared course** on the home screen (or drop the file on the paper box). The course joins your courses, and you can use your own voice and ask questions on its slides.

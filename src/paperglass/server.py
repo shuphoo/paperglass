@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import importlib
 import json
+import os
 import subprocess
 import sys
 import re
@@ -12,6 +13,7 @@ import secrets
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import __version__, config, llm, narrator, voice
@@ -115,6 +117,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise LLMError("local", "No voice key is set. Add one in Settings.", 400)
                 else:
                     self._send(200, voice.speak(cfg, str(body.get("text", "")), str(body.get("voice", ""))), "audio/mpeg")
+            elif path == "/api/share" and method == "POST":
+                self._share(self._body())
             elif path.startswith("/api/store/"):
                 self._store(method, path[len("/api/store/"):])
             else:
@@ -176,6 +180,32 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
         else:
             self._send(405, b"Method not allowed", "text/plain")
+
+    def _share(self, body: dict) -> None:
+        """Write a shared course file to the Downloads folder and show it in the file manager.
+
+        The window cannot do this itself: browsers hold back downloaded HTML files until the user confirms them.
+        """
+        html = body.get("html")
+        if not isinstance(html, str) or "<html" not in html[:400]:
+            raise LLMError("local", "There is no course to save.", 400)
+        stem = re.sub(r"[^A-Za-z0-9_-]+", "-", str(body.get("name", ""))).strip("-")[:80] or "course"
+        fixed = os.environ.get("PAPERGLASS_SHARE_DIR")
+        folder = Path(fixed) if fixed else Path.home() / "Downloads"
+        if not folder.is_dir():
+            folder = config.home() / "shared"
+            folder.mkdir(parents=True, exist_ok=True)
+        path = folder / (stem + ".paperglass.html")
+        path.write_bytes(html.encode("utf-8"))
+        if not fixed:
+            try:
+                if sys.platform == "win32":
+                    subprocess.Popen(["explorer", "/select,", str(path)])
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", "-R", str(path)])
+            except OSError:
+                pass  # showing the file is a convenience; the path is in the answer either way
+        self._json({"ok": True, "name": path.name, "path": str(path)})
 
     def do_GET(self):
         self._route("GET")
