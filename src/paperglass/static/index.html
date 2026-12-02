@@ -881,6 +881,16 @@ function cleanCourse(c){ if(!c||typeof c!=="object"||!Array.isArray(c.chapters))
   var id=str(c.id,40), map=null; if(!/^[a-z0-9]{4,24}$/.test(id)) id=Date.now().toString(36);
   try{ map=c.map&&typeof c.map==="object"?JSON.parse(JSON.stringify(c.map)):null; }catch(e){}
   return {id:id,title:str(c.title,160)||"Untitled paper",created:/^\d{4}-\d\d-\d\d$/.test(c.created)?c.created:new Date().toISOString().slice(0,10),map:map,chapters:chapters,text:""}; }
+function narrAll(c,onStep){ var todo=[], done=0, wrote=0;
+  c.chapters.forEach(function(ch){ (ch.slides||[]).forEach(function(sl){ if(!(sl.narr&&sl.narr.sig===sigOf(sl)&&Array.isArray(sl.narr.lines)&&sl.narr.lines.length)) todo.push(sl); }); });
+  if(!todo.length) return Promise.resolve({wrote:0,missed:0}); if(!cap.sample) return Promise.resolve({wrote:0,missed:todo.length});
+  onStep(0,todo.length);
+  /* its own small queue: pool() belongs to a build and needs one in progress */
+  var jobs=todo.map(function(sl){ return function(){ return cap.sample.json(pNarr(sl),{modelTier:"default",hostTier:"quick"})
+      .then(function(r){ var l=normNarr(r); if(l.length){ sl.narr={sig:sigOf(sl),lines:voClean(l)}; wrote++; } },noop).then(function(){ done++; onStep(done,todo.length); }); }; }), at=0, ws=[], k,
+    next=function(){ return at<jobs.length?jobs[at++]().then(next):Promise.resolve(); };
+  for(k=0;k<WORKERS;k++) ws.push(next());
+  return Promise.all(ws).then(function(){ return wrote?store.save(c,null)["catch"](noop):null; }).then(function(){ return {wrote:wrote,missed:todo.length-wrote}; }); }
 function sharedIn(text){ var m=/<script id="pg-shared" type="application\/json">([\s\S]*?)<\/script>/.exec(String(text||"")), c=null; try{ c=m?cleanCourse(JSON.parse(m[1])):null; }catch(e){} return c&&c.chapters.length?c:null; }
 function libSay(t,bad){ var p=$("libMsg"); p.hidden=!t; p.className=bad?"warn":"note"; p.textContent=t||""; }
 function importShared(text){ var c=sharedIn(text); if(!c){ libSay("That file is not a shared course.",true); return; }
@@ -1047,8 +1057,12 @@ function renderLib(){ var box=$("lib"); withTimeout(store.list(),10000).then(fun
     if(!items.length){ box.appendChild(el("p",{cls:"note",text:"No saved courses yet. Courses you build appear here."})); return; }
     items.forEach(function(it){ var del=el("button",{cls:"btn small",text:"Delete"}), open=el("button",{cls:"btn small primary",text:"Open"}), share=window.PG_HOST&&PG_HOST.share?el("button",{cls:"btn small",text:"Share"}):null, armed=false;
       if(share) share.addEventListener("click",function(){ share.disabled=true; libSay("Preparing the file…");
-        store.load(it.id).then(function(c){ if(!c) throw 0; return PG_HOST.share({id:c.id,title:c.title,created:c.created,map:c.map||null,chapters:c.chapters}); })
-          .then(function(name){ share.disabled=false; libSay("Saved to your Downloads folder as "+name+". Send that file to anyone: it opens in a web browser, with nothing to install."); },
+        var missed=0;
+        store.load(it.id).then(function(c){ if(!c) throw 0;
+            return narrAll(c,function(d,n){ libSay("Writing the narration for slides that have none yet: "+d+" of "+n+". Keep this window open."); })
+              .then(function(r){ missed=r.missed; libSay("Preparing the file…"); return PG_HOST.share({id:c.id,title:c.title,created:c.created,map:c.map||null,chapters:c.chapters}); }); })
+          .then(function(name){ share.disabled=false; libSay("Saved to your Downloads folder as "+name+". Send that file to anyone: it opens in a web browser, with nothing to install."
+              +(missed?" Narration could not be written for "+missed+" slide"+(missed>1?"s":"")+"; "+(missed>1?"those are":"that one is")+" read out from the slide text instead.":"")); },
                 function(){ share.disabled=false; libSay("That course could not be shared.",true); }); });
       open.addEventListener("click",function(){ open.disabled=true; store.load(it.id).then(function(c){ open.disabled=false; if(c) openCourse(c); else box.appendChild(el("p",{cls:"warn",text:"That course could not be loaded."})); },function(e){ open.disabled=false; box.appendChild(el("p",{cls:"warn",text:"That course could not be opened ("+str(e&&(e.message||e.code)||"unknown error",120)+")."})); }); });
       del.addEventListener("click",function(){ if(!armed){ armed=true; del.textContent="Really delete?"; return; } del.disabled=true; store.remove(it.id).then(renderLib,renderLib); });

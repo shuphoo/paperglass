@@ -108,8 +108,9 @@ Every course under **Your courses** has a **Share** button. It saves the course 
 
 - **Anyone can open it.** Double-click the file and it opens in a web browser: the slides, the equations, the figures with their sliders, and narration with the browser's own voice. The person needs no Paperglass, no Python and no API key, only an internet connection for the equations and fonts.
 - **Paperglass users can keep it.** Press **Add a shared course** on the home screen (or drop the file on the paper box). The course joins your courses, and you can use your own voice and ask questions on its slides.
-- **What is inside the file.** The slides, the figures, the Reader's summary of the paper, and the narration for slides that were already played. The paper's own text and your keys are not included.
-- **What a shared file cannot do.** It cannot build new courses, rewrite a slide or write new narration, because it has no model. Slides that were never played are read out from their text instead. Opened in a browser, it has only the browser's voices.
+- **Narration is completed first.** Before the file is made, Share writes the narration for every slide that has none yet. That is one small model request per such slide, three at a time, so sharing a course you have not played can take a minute or two. Progress is shown under the course list.
+- **What is inside the file.** The slides, the figures, the Reader's summary of the paper and the narration. The paper's own text and your keys are not included.
+- **What a shared file cannot do.** It cannot build new courses or rewrite a slide, because it has no model. If narration could not be written for a slide when you shared, that slide is read out from its text instead. Opened in a browser, it has only the browser's voices.
 
 ## Voice
 
