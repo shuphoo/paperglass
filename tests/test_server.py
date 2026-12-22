@@ -96,6 +96,11 @@ class ServerTest(unittest.TestCase):
     def test_share_refuses_something_that_is_not_a_page(self):
         self.assertEqual(self.call("POST", "/api/share", {"name": "x", "html": "hello"})[0], 400)
 
+    def test_fetch_paper_refuses_this_computer(self):
+        status, body = self.call("POST", "/api/fetch-paper", {"url": self.server.url})
+        self.assertEqual(status, 400)
+        self.assertIn("public", json.loads(body)["message"])
+
     def test_store_rejects_path_tricks(self):
         self.assertEqual(self.call("GET", "/api/store/..%2Fconfig")[0], 400)
 

@@ -16,7 +16,7 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import __version__, config, llm, narrator, voice
+from . import __version__, config, fetch, llm, narrator, voice
 from .llm import LLMError
 
 MAX_BODY = 8 * 1024 * 1024
@@ -117,6 +117,12 @@ class Handler(BaseHTTPRequestHandler):
                     raise LLMError("local", "No voice key is set. Add one in Settings.", 400)
                 else:
                     self._send(200, voice.speak(cfg, str(body.get("text", "")), str(body.get("voice", ""))), "audio/mpeg")
+            elif path == "/api/fetch-paper" and method == "POST":
+                got = fetch.fetch(str(self._body().get("url", "")))
+                if got["kind"] == "pdf":
+                    self._send(200, got["data"], "application/pdf")
+                else:
+                    self._json(got)
             elif path == "/api/share" and method == "POST":
                 self._share(self._body())
             elif path.startswith("/api/store/"):

@@ -64,7 +64,7 @@ python -m paperglass
 
 A window opens. The first time, it asks which model should write your courses. After that:
 
-1. Drop a PDF (or paste text).
+1. Drop a PDF, paste a link, or paste the text. A link can be an arXiv page (`https://arxiv.org/abs/1707.06347`), a bare arXiv number (`1707.06347`), an OpenReview page, or the address of any PDF. Paperglass downloads the paper for you. On a company network that blocks downloads, save the PDF yourself and drop it in.
 2. Pick your starting level and anything you already know.
 3. Press **Build my course** and watch the agents work. A build takes a few minutes. The build screen shows the time so far, how long each agent took, and a rough estimate of the time left. The estimate starts as a guess and gets better after your first build, because Paperglass remembers how long each agent took on your computer and model.
 

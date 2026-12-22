@@ -292,7 +292,10 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
     if(out.indexOf(TOKEN)>=0) throw {code:"local",message:"The page could not be packed safely."};
     var name=(String(course.title||"course").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"course");
     /* the server writes the file: a browser holds back downloaded HTML files until the user confirms them */
-    return api("/api/share",{method:"POST",body:JSON.stringify({name:name,html:out})}).then(function(r){ return r.ok?r.json():fail(r); },down).then(function(j){ return j.path||j.name; }); }); }};
+    return api("/api/share",{method:"POST",body:JSON.stringify({name:name,html:out})}).then(function(r){ return r.ok?r.json():fail(r); },down).then(function(j){ return j.path||j.name; }); }); },
+    /* a page cannot read files from other websites; the server downloads the paper */
+    fetchPaper:function(url){ return api("/api/fetch-paper",{method:"POST",body:JSON.stringify({url:url})}).then(function(r){ if(!r.ok) return fail(r);
+      return (r.headers.get("Content-Type")||"").indexOf("application/pdf")===0?r.arrayBuffer().then(function(b){ return {kind:"pdf",data:b}; }):r.json(); },down); }};
 
   window.claude={use:function(name){ return ready.then(function(st){
     return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
@@ -365,6 +368,7 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
           <span class="note" id="fileNote">PDF, .txt or .md. The file is read in your browser.</span>
         </div>
         <input type="file" id="file" accept=".pdf,.txt,.md,.html,application/pdf,text/plain,text/html" hidden>
+        <div class="row" id="linkRow" hidden><input type="text" id="paperUrl" style="flex:1 1 240px;width:auto" placeholder="Or paste a link: arXiv, OpenReview or a PDF address" aria-label="Link to the paper"><button class="btn small" id="fetchBtn">Get the paper</button></div>
         <button class="btn small" id="pasteToggle" style="align-self:flex-start">Or paste the text instead</button>
         <textarea id="paste" hidden placeholder="Paste the paper's text here"></textarea>
         <h3>2. Tell it who you are</h3>
@@ -1284,7 +1288,7 @@ function setPaper(text,name){ paper.text=text.replace(/\u0000/g,"").trim(); pape
 function readFile(f){ if(!f) return; if(/\.html?$/i.test(f.name)||f.type==="text/html"){ readShared(f); return; } $("fileNote").textContent="Reading "+f.name+"…";
   if(/\.pdf$/i.test(f.name)||f.type==="application/pdf"){ if(!window.pdfjsLib){ $("fileNote").textContent="The PDF reader did not load. Paste the paper's text instead."; return; }
     f.arrayBuffer().then(function(buf){ return pdfjsLib.getDocument({data:buf}).promise; }).then(function(doc){ var out="", p=1, n=Math.min(doc.numPages,80);
-      var nextPage=function(){ if(p>n||out.length>190000) return out; return doc.getPage(p++).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ tc.items.forEach(function(it){ out+=str(it.str,2000)+(it.hasEOL?"\n":" "); }); out+="\n\n"; $("fileNote").textContent="Reading page "+(p-1)+" of "+n+"…"; return nextPage(); }); };
+      var nextPage=function(){ if(p>n||out.length>320000) return out; return doc.getPage(p++).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ tc.items.forEach(function(it){ out+=str(it.str,2000)+(it.hasEOL?"\n":" "); }); out+="\n\n"; $("fileNote").textContent="Reading page "+(p-1)+" of "+n+"…"; return nextPage(); }); };
       return nextPage(); }).then(function(t){ setPaper(t,f.name); },function(){ $("fileNote").textContent="That PDF could not be read. Paste the paper's text instead."; });
   } else f.text().then(function(t){ setPaper(t,f.name); },function(){ $("fileNote").textContent="That file could not be read."; }); }
 
@@ -1296,6 +1300,15 @@ $("file").addEventListener("change",function(){ readFile($("file").files[0]); })
 ["dragleave","drop"].forEach(function(n){ $("drop").addEventListener(n,function(e){ e.preventDefault(); $("drop").classList.remove("over"); }); });
 $("drop").addEventListener("drop",function(e){ readFile(e.dataTransfer&&e.dataTransfer.files[0]); });
 $("pasteToggle").addEventListener("click",function(){ $("paste").hidden=!$("paste").hidden; });
+/* a link instead of a file: the host downloads it, then it is read exactly like a dropped file */
+function readLink(){ var u=$("paperUrl").value.trim(), b=$("fetchBtn"); if(!u||b.disabled) return; b.disabled=true; $("fileNote").textContent="Getting the paper…";
+  var arx=/(\d{4}\.\d{4,5}(?:v\d+)?)/.exec(u), label=arx?"arXiv "+arx[1]:str(u.replace(/^https?:\/\//i,"").replace(/[?#].*$/,""),60);
+  PG_HOST.fetchPaper(u).then(function(r){ b.disabled=false;
+    if(r&&r.kind==="pdf") readFile(new File([r.data],label+".pdf",{type:"application/pdf"}));
+    else if(r&&r.kind==="text") setPaper(str(r.text,400000),label+" (web page)");
+    else $("fileNote").textContent="That link could not be read."; },
+  function(e){ b.disabled=false; $("fileNote").textContent=str(e&&e.message,300)||"That link could not be read."; }); }
+if(window.PG_HOST&&PG_HOST.fetchPaper){ $("linkRow").hidden=false; $("fetchBtn").addEventListener("click",readLink); $("paperUrl").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); readLink(); } }); }
 $("paste").addEventListener("input",function(){ setPaper($("paste").value,"Pasted text"); });
 $("openExample").addEventListener("click",function(){ openCourse(EXAMPLE); });
 $("importBtn").addEventListener("click",function(){ $("importFile").value=""; $("importFile").click(); });
