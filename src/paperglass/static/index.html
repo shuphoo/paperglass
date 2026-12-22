@@ -299,6 +299,9 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
     fetchPaper:function(url){ return api("/api/fetch-paper",{method:"POST",body:JSON.stringify({url:url})}).then(function(r){ if(!r.ok) return fail(r);
       return (r.headers.get("Content-Type")||"").indexOf("application/pdf")===0?r.arrayBuffer().then(function(b){ return {kind:"pdf",data:b}; }):r.json(); },down); }};
 
+  /* phone mode: another device gets the app without the things that act on this computer */
+  ready.then(function(st){ if(st.remote&&window.PG_HOST) delete window.PG_HOST.share; });
+
   window.claude={use:function(name){ return ready.then(function(st){
     return name==="sample"?(st.has_llm?sample:null):name==="db"?db:name==="user"?user:name==="downloads"?downloads:name==="voice"?(st.has_voice?voice:null):null; }); }};
 
@@ -334,11 +337,24 @@ h1{font-size:1.65rem;font-weight:800} h3{font-size:1.18rem} .drop b,.how b{font-
             return r2.json().then(function(j){ return j; },function(){ return {}; }).then(function(j){ save.disabled=false; msg.className="warn"; msg.textContent=(j.message||"The install failed.")+" You can also run this in a terminal and start Paperglass again:  pip install anthropic"; }); }); })
         ["catch"](function(){ save.disabled=false; msg.className="warn"; msg.textContent="Could not save. Is Paperglass still running?"; }); });
     dlg.showModal(); })["catch"](function(){}); }
-  document.addEventListener("DOMContentLoaded",function(){ var row=document.querySelector(".top .row"); if(row){ var b=el("button",{"class":"btn",type:"button",text:"Settings"}); b.addEventListener("click",function(){ openSettings(false); }); row.appendChild(b); }
+  /* phone mode: the link as a QR code. The drawing library is fetched only when this opens; without it the link is still shown. */
+  function openPhone(url){ var dlg=el("dialog",{"class":"pg"}), box=el("div",{style:"align-self:center;background:#fff;padding:14px;border-radius:16px;line-height:0"}), close=el("button",{"class":"btn primary",type:"button",text:"Done"}),
+      link=el("p",{"class":"note",style:"word-break:break-all;user-select:all",text:url});
+    dlg.appendChild(el("form",{method:"dialog"},[el("h3",{text:"Open Paperglass on your phone"}),
+      el("p",{"class":"note",text:"Connect the phone to the same Wi-Fi as this computer, then scan this code with the phone's camera."}), box, link,
+      el("p",{"class":"note",text:"The phone uses this computer's model and voice settings, so keep Paperglass running here. Anyone who has this link can use the app until you quit, so share it only with people you trust. Start Paperglass again to get a new link."}),
+      el("div",{"class":"row"},[close])]));
+    document.body.appendChild(dlg); close.addEventListener("click",function(){ dlg.close(); dlg.remove(); });
+    var draw=function(){ try{ new QRCode(box,{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ box.remove(); } };
+    if(window.QRCode) draw(); else { var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload=draw; sc.onerror=function(){ box.remove(); }; document.head.appendChild(sc); }
+    dlg.showModal(); }
+  document.addEventListener("DOMContentLoaded",function(){ var row=document.querySelector(".top .row"); if(row){ var b=el("button",{"class":"btn",type:"button",text:"Settings"}); b.addEventListener("click",function(){ openSettings(false); }); row.appendChild(b);
+      ready.then(function(st){ if(st.remote){ b.remove(); return; } if(!st.phone_url) return;
+        var ph=el("button",{"class":"btn",type:"button",text:"Phone"}); ph.addEventListener("click",function(){ openPhone(st.phone_url); }); row.insertBefore(ph,b); }); }
     /* paperglass --example style deep link: #example or #example-4 opens the built-in deck (at slide 4) */
     var m=/^#example(?:-(\d+))?$/.exec(location.hash);
     if(m){ var ex=document.getElementById("openExample"); if(ex){ ex.click(); for(var i=1;i<+(m[1]||1);i++){ var nx=document.getElementById("next"); if(nx) nx.click(); } } return; }
-    var after=function(){ ready.then(function(st){ if(!st.has_llm) openSettings(true); }); }, seen=false;
+    var after=function(){ ready.then(function(st){ if(!st.has_llm&&!st.remote) openSettings(true); }); }, seen=false;
     try{ seen=sessionStorage.getItem("pg-intro")==="1"; }catch(e){}
     if(seen||location.hash==="#skip-intro"){ after(); return; }
     /* intro: shown once per launch */

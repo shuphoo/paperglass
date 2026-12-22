@@ -102,6 +102,22 @@ A build sends the paper's text (up to 300,000 characters) to the model about 7 t
 
 With Claude, Paperglass turns on Anthropic's server-side fallback, so a request that one model declines is retried on another model automatically.
 
+## Use it on your phone
+
+Start Paperglass on your computer with one extra word:
+
+```
+paperglass --phone
+```
+
+Press the **Phone** button at the top of the window and scan the QR code with your phone's camera. The full app opens in the phone's browser: give it a paper or a link, build courses, play them with voice. Nothing is installed on the phone.
+
+- **Same Wi-Fi.** The phone and the computer must be on the same network, and the computer must stay on with Paperglass running. The phone is a second screen for the app on your computer; courses, the model and the voice all stay there.
+- **The first time on Windows,** a Windows Security box asks whether Python may be reached on your network. Choose **Allow** for private networks. If you never see it and the phone cannot connect, the firewall is blocking it; company laptops and company or guest Wi-Fi often do.
+- **The link is the key.** Anyone on your Wi-Fi who has the link can use the app, and so your model credit, until you quit. Paperglass makes a new link each time it starts. The connection inside your Wi-Fi is not encrypted, so use this at home, not on a public network.
+- **What the phone cannot do:** open Settings, see or change your keys, or use Share. Those stay on the computer.
+- Without `--phone`, Paperglass accepts connections from your own computer only, as before.
+
 ## The paper's own words
 
 Slides can carry one sentence quoted from the paper, shown under the heading **The paper's own words**. The agents are asked for the sentence a slide rests on most, and the app then searches the paper's text for it. A quote is shown only if it is found word for word; anything paraphrased, stitched together or invented is deleted before you see it. Line breaks, hyphenation and ligatures from the PDF are ignored in the comparison, and nothing else is.

@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", default="1180x800", help="window size as WIDTHxHEIGHT (default 1180x800)")
     parser.add_argument("--browser", action="store_true", help="open in a normal browser tab instead of an app window")
     parser.add_argument("--no-open", action="store_true", help="only start the server and print its address")
+    parser.add_argument("--phone", action="store_true", help="also let a phone on the same Wi-Fi open the app, with a link shown as a QR code")
     parser.add_argument("--version", action="version", version="paperglass " + __version__)
     args = parser.parse_args(argv)
     try:
@@ -65,10 +66,15 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         parser.error("--size must look like 1180x800")
 
-    server = make_server(args.port)
+    server = make_server(args.port, phone=args.phone)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"Paperglass {__version__} is running at {server.url}")
     print(f"Courses and settings live in {config.home()}")
+    if args.phone and server.phone_url:
+        print(f"On your phone (same Wi-Fi), open: {server.phone_url}")
+        print("The window's Phone button shows this link as a QR code. Anyone who has the link can use the app until you quit.")
+    elif args.phone:
+        print("Phone mode needs a Wi-Fi or network connection, and this computer has none. Running for this computer only.")
 
     window = None
     if not args.no_open:

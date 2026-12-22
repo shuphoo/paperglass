@@ -147,3 +147,71 @@ class JsonTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhoneModeTest(unittest.TestCase):
+    """Phone mode, with this computer's own requests treated as coming from another device."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = make_server(0, phone=True, bind="127.0.0.1")
+        if not cls.server.phone_key:  # no network on this machine: give the server a link by hand
+            cls.server.phone_key = "testkey"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def call(self, method, path, body=None, token=True):
+        headers = {"X-PG-Token": self.server.token} if token else {}
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.server.url.rstrip("/") + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as err:
+            return err.code, err.read()
+
+    def test_this_computer_sees_the_phone_link_and_keeps_full_access(self):
+        self.server.local_addrs = {"127.0.0.1", "::1"}
+        state = json.loads(self.call("GET", "/api/state")[1])
+        self.assertFalse(state["remote"])
+        if self.server.phone_url:
+            self.assertIn("?k=" + self.server.phone_key, state["phone_url"])
+        self.assertEqual(self.call("GET", "/", token=False)[0], 200)
+        self.assertEqual(self.call("GET", "/api/config")[0], 200)
+
+    def test_another_device_needs_the_key_and_cannot_touch_the_computer(self):
+        self.server.local_addrs = set()
+        try:
+            self.assertEqual(self.call("GET", "/", token=False)[0], 403)
+            self.assertEqual(self.call("GET", "/?k=wrong", token=False)[0], 403)
+            status, page = self.call("GET", "/?k=" + self.server.phone_key, token=False)
+            self.assertEqual(status, 200)
+            self.assertIn(self.server.token.encode(), page)
+            state = json.loads(self.call("GET", "/api/state")[1])
+            self.assertTrue(state["remote"])
+            self.assertNotIn("phone_url", state)
+            self.assertEqual(self.call("GET", "/api/state", token=False)[0], 403)
+            self.assertEqual(self.call("GET", "/api/config")[0], 403)
+            self.assertEqual(self.call("POST", "/api/config", {"api_key": "x"})[0], 403)
+            self.assertEqual(self.call("POST", "/api/share", {"name": "x", "html": "<html>"})[0], 403)
+            self.assertEqual(self.call("POST", "/api/install-claude", {})[0], 403)
+            self.assertEqual(self.call("PUT", "/api/store/c_phone", {"title": "T"})[0], 200)
+        finally:
+            self.server.local_addrs = {"127.0.0.1", "::1"}
+
+    def test_without_phone_mode_another_device_gets_nothing(self):
+        plain = make_server(0)
+        threading.Thread(target=plain.serve_forever, daemon=True).start()
+        plain.local_addrs = set()
+        try:
+            req = urllib.request.Request(plain.url + "?k=anything")
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(req, timeout=10)
+            self.assertEqual(caught.exception.code, 403)
+        finally:
+            plain.shutdown()
+            plain.server_close()

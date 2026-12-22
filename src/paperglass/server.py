@@ -10,11 +10,12 @@ import subprocess
 import sys
 import re
 import secrets
+import socket
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from . import __version__, config, fetch, llm, narrator, voice
 from .llm import LLMError
@@ -62,11 +63,26 @@ class Handler(BaseHTTPRequestHandler):
             raise LLMError("local", "Request is not an object.", 400)
         return data
 
+    def _remote(self) -> bool:
+        """True for a request from another device (possible only in phone mode)."""
+        return self.client_address[0] not in self.server.local_addrs
+
+    # What another device may never do, even with the phone link: change keys, install software, write files on this computer.
+    LOCAL_ONLY = ("/api/config", "/api/install-claude", "/api/share")
+
     def _guard(self, path: str) -> bool:
-        """Only this machine's own window may talk to the server."""
+        """Only this machine's own window may talk to the server; in phone mode, also a device that has the phone link."""
         if self.headers.get("Host", "") not in self.server.hosts:
             self._send(403, b"Forbidden", "text/plain")
             return False
+        if self._remote():
+            key = parse_qs(urlsplit(self.path).query).get("k", [""])[0]
+            if not self.server.phone_key or path in self.LOCAL_ONLY:
+                self._send(403, b"Forbidden", "text/plain")
+                return False
+            if not path.startswith("/api/") and not hmac.compare_digest(key, self.server.phone_key):
+                self._send(403, "Open Paperglass with the link or QR code shown on the computer.".encode("utf-8"), "text/plain; charset=utf-8")
+                return False
         if path.startswith("/api/"):
             token = self.headers.get("X-PG-Token", "")
             if not hmac.compare_digest(token, self.server.token):
@@ -87,8 +103,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True})
             elif path == "/api/state" and method == "GET":
                 cfg = config.load()
-                self._json({"version": __version__, "provider": cfg["provider"], "model": cfg["model"],
-                            "has_llm": config.has_llm(cfg), "has_voice": True})
+                state = {"version": __version__, "provider": cfg["provider"], "model": cfg["model"],
+                         "has_llm": config.has_llm(cfg), "has_voice": True, "remote": self._remote()}
+                if self.server.phone_url and not self._remote():
+                    state["phone_url"] = self.server.phone_url  # shown as a QR code in the computer's own window
+                self._json(state)
             elif path == "/api/config" and method == "GET":
                 self._json(config.public(config.load()))
             elif path == "/api/config" and method == "POST":
@@ -232,16 +251,41 @@ class _Server(ThreadingHTTPServer):
     allow_reuse_address = False
 
 
-def make_server(port: int = 8737) -> ThreadingHTTPServer:
-    """Bind to 127.0.0.1 on `port`, or on any free port if that one is taken."""
+def lan_address() -> str:
+    """This computer's address on the local network, or "" when it has none. Sends nothing."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        server = _Server(("127.0.0.1", port), Handler)
+        probe.connect(("10.255.255.255", 1))  # a UDP "connect" only picks the outgoing interface
+        found = probe.getsockname()[0]
     except OSError:
-        server = _Server(("127.0.0.1", 0), Handler)
+        return ""
+    finally:
+        probe.close()
+    return "" if found.startswith("127.") or found == "0.0.0.0" else found
+
+
+def make_server(port: int = 8737, phone: bool = False, bind: str | None = None) -> ThreadingHTTPServer:
+    """Bind to 127.0.0.1 on `port`, or on any free port if that one is taken.
+
+    With `phone`, listen on the local network too, so a phone on the same Wi-Fi can open the app
+    with a link that carries a secret key. `bind` overrides the listening address (used by the tests).
+    """
+    address = lan_address() if phone else ""
+    listen = bind or ("0.0.0.0" if phone and address else "127.0.0.1")
+    try:
+        server = _Server((listen, port), Handler)
+    except OSError:
+        server = _Server((listen, 0), Handler)
     server.daemon_threads = True
     actual = server.server_address[1]
     server.last_seen = 0.0  # last heartbeat from an open window
     server.token = secrets.token_urlsafe(24)
     server.hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
     server.url = f"http://127.0.0.1:{actual}/"
+    server.local_addrs = {"127.0.0.1", "::1"}
+    server.phone_key = server.phone_url = ""
+    if phone and address:
+        server.phone_key = secrets.token_urlsafe(12)
+        server.hosts.add(f"{address}:{actual}")
+        server.phone_url = f"http://{address}:{actual}/?k={server.phone_key}"
     return server
