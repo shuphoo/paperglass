@@ -89,6 +89,8 @@ textarea{min-height:120px;resize:vertical}
 mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%;margin:.2em 0!important}
 .inpaper{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.95rem}
 .inpaper b{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block}
+.quote{border-left:3px solid var(--accent);padding:6px 14px;font-size:.95rem;font-style:italic;display:flex;flex-direction:column;gap:5px}
+.quote b{font-style:normal;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)} .quote small{font-style:normal;font-size:.8rem;color:var(--muted)}
 .viz{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .viz canvas{width:100%;display:block;border-radius:6px;background:var(--surface)}
 .viz .ctrl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:.86rem}
@@ -806,10 +808,21 @@ function normSlide(s){ if(!s||typeof s!=="object") return null; var o={title:str
   if(s.equation&&typeof s.equation==="object"&&str(s.equation.latex)) o.equation={latex:fixTex(s.equation.latex,true), reconstructed:!!s.equation.reconstructed, legend:(Array.isArray(s.equation.legend)?s.equation.legend:[]).slice(0,10).map(function(l){ return {sym:fixTex(l&&l.sym,true).slice(0,80), meaning:fixTex(l&&l.meaning).slice(0,300)}; })};
   if(s.viz&&typeof s.viz==="object") o.viz=s.viz;
   if(str(s.paper_link)) o.paper_link=fixTex(s.paper_link);
+  if(str(s.quote).trim().length>20) o.quote=str(s.quote,400).replace(/\s+/g," ").trim();
   var c=s.check; if(c&&Array.isArray(c.options)&&c.options.length>=2&&str(c.q)) o.check={q:fixTex(c.q), options:c.options.slice(0,5).map(function(x){ return fixTex(x).slice(0,300); }), answer:Math.max(0,Math.min(c.options.length-1,Math.round(num(c.answer,0)))), why:fixTex(c.why)};
   if(s.search&&typeof s.search==="object") o.search={video:str(s.search.video,120), reading:str(s.search.reading,120)};
   if(Array.isArray(s.links)) o.links=s.links.slice(0,8).map(function(l){ return {label:str(l&&l.label,140), q:str(l&&l.q,140)}; }).filter(function(l){ return l.q; });
   return o; }
+/* ---- quotes: a slide may carry one sentence from the paper. It is shown only if the paper's text contains it word for word.
+   Both sides are reduced to letters and digits first, so line breaks, hyphenation and ligatures from the PDF do not matter. ---- */
+var QN={src:null,norm:""};
+function qnorm(t){ t=String(t||""); try{ t=t.normalize("NFKD"); }catch(e){} return t.toLowerCase().replace(/[^a-z0-9]+/g,""); }
+function quoteOk(q,text){ if(!q||!text) return false; if(QN.src!==text){ QN.src=text; QN.norm=qnorm(text); }
+  var parts=String(q).split(/\[\s*\.\.\.\s*\]|\.\.\.|\u2026/).map(qnorm).filter(Boolean), at=0, i, k, total=0;
+  if(!parts.length||parts.length>3) return false;
+  for(i=0;i<parts.length;i++){ if(parts[i].length<15) return false; k=QN.norm.indexOf(parts[i],at); if(k<0) return false; at=k+parts[i].length; total+=parts[i].length; }
+  return total>=25; }
+function keepQuotes(slides,text){ var kept=0; (slides||[]).forEach(function(sl){ if(!sl||!sl.quote) return; if(quoteOk(sl.quote,text)) kept++; else delete sl.quote; }); return kept; }
 function normSlides(a){ return (Array.isArray(a)?a:[]).map(normSlide).filter(Boolean); }
 
 var EXAMPLE={id:"example",title:"Example deck: how the figures work",example:true,chapters:[
@@ -1091,6 +1104,7 @@ function renderSlide(){ voStop(true); VO.ui=null; VO.box=null; clearViz(); var p
   var vb=s.viz?renderViz(s.viz,box,!cur.course.example,(!cur.course.example&&cap.sample)?function(p,n,b){ fixFigure(s,p,n,b); }:null):null;
   box.appendChild(voiceBar(s,vb));
   if(s.paper_link) box.appendChild(el("div",{cls:"inpaper"},[el("b",{text:"In this paper"}),el("span",{text:s.paper_link})]));
+  if(s.quote) box.appendChild(el("div",{cls:"quote"},[el("b",{text:"The paper's own words"}),el("span",{text:"\u201c"+s.quote+"\u201d"}),el("small",{text:"\u2713 Checked: this sentence is in the paper's text, word for word."})]));
   if(s.check){ var fb=el("p",{cls:"note"}), ck=el("div",{cls:"check"},[el("b",{text:s.check.q})]);
     s.check.options.forEach(function(o,i){ var b=el("button",{cls:"opt",type:"button",text:o}); b.addEventListener("click",function(){ var ok=i===s.check.answer; b.classList.add(ok?"right":"wrong"); fb.textContent=(ok?"Correct. ":"Not quite. ")+(ok?s.check.why:"Try another option."); typeset(fb); }); ck.appendChild(b); });
     ck.appendChild(fb); box.appendChild(ck); }
@@ -1125,7 +1139,7 @@ function slideTools(s,pos){ var wrap=el("div",{cls:"stack"}), tools=el("div",{cl
     var prompt="You are a teaching agent rewriting ONE slide of an interactive course about a research paper.\n"+(mode==="simpler"?"Rewrite it for someone who found it too hard: use a concrete everyday or numeric example, shorter sentences, define every symbol, keep one equation at most, and make the figure simpler.":mode==="illustrate"?"Keep the title, body, equation, paper_link, check and search exactly as they are. Replace ONLY the figure with a far more illustrative animated scene: the actual objects of the idea doing the thing, labelled, with one or two sliders that visibly change the outcome and one live number.":"Rewrite it one level deeper: add the precise statement, the assumption that matters, an edge case, and a richer interactive figure.")
       +"\n\nLearner: "+LEARNER()+"\n\nPaper summary:\n"+JSON.stringify(mapBrief(cur.course.map))+"\n\nRelevant paper excerpts:\n"+excerpts(cur.course.text,s.title+" "+(s.body||[]).join(" "),3)
       +"\n\nCurrent slide JSON:\n"+JSON.stringify(s)+"\n\n"+SLIDE_DOC+"\n\n"+VIZ_DOC+"\n\nReply with only the JSON object for the new slide.";
-    cap.sample.json(prompt,{cache:false,modelTier:"default"}).then(function(r){ var ns=normSlide(r); if(!ns) throw {code:"invalid_json"}; cur.course.chapters[pos.ci].slides[pos.si]=ns; store.save(cur.course,null).catch(function(){}); renderSlide(); },
+    cap.sample.json(prompt,{cache:false,modelTier:"default"}).then(function(r){ var ns=normSlide(r); if(!ns) throw {code:"invalid_json"}; keepQuotes([ns],cur.course.text); cur.course.chapters[pos.ci].slides[pos.si]=ns; store.save(cur.course,null).catch(function(){}); renderSlide(); },
       function(e){ msg.textContent=errCopy(e); Array.prototype.forEach.call(bs,function(b){ b.disabled=false; }); }); }; };
   tools.appendChild(el("button",{cls:"btn small",text:"Explain simpler",on:{click:rewrite("simpler")}}));
   tools.appendChild(el("button",{cls:"btn small",text:"Go deeper",on:{click:rewrite("deeper")}}));
@@ -1145,6 +1159,7 @@ var SLIDE_DOC=String.raw`SLIDE FORMAT. A slide is a JSON object:
  "equation": {"latex": "ONE display equation, no delimiters", "legend": [{"sym": "latex symbol", "meaning": "plain words"}], "reconstructed": true only if you rebuilt it from garbled PDF text},
  "viz": {...one figure, see FIGURES...},
  "paper_link": "1-2 sentences: exactly where and how THIS paper uses the idea",
+ "quote": "ONE sentence copied character for character from the PAPER TEXT, the one this slide rests on most (at most 40 words). The page searches the paper for it and deletes it if it is not there, so never paraphrase, never repair typos or broken words, never join sentences. Leave it out if no single sentence fits or you have no paper text.",
  "check": {"q": "question", "options": ["4 options"], "answer": 0, "why": "one sentence"},
  "search": {"video": "a YouTube search query", "reading": "a web search query for the best paper or blog post"}}
 Only "title" and "body" are required. Never write URLs, HTML or Markdown. Write short, direct sentences. Define every symbol in the legend.
@@ -1277,6 +1292,7 @@ function assemble(){ var m=B.map, chapters=[], done=function(id){ var t=B.tasks.
   var g1=done("guide1"), g2=done("guide2"), gs=normSlides(g1&&g1.slides).concat(normSlides(g2&&g2.slides)); if(gs.length) chapters.push({title:"The paper, step by step",slides:gs});
   var sk=done("skeptic"); if(sk){ var d=normSlides(sk.doubts), q=normSlides(sk.quiz); if(d.length) chapters.push({title:"What to doubt",slides:d}); if(q.length) chapters.push({title:"Self-test",slides:q});
     if(Array.isArray(sk.next)&&sk.next.length) chapters.push({title:"Where to go next",slides:normSlides([{title:"Read and watch next",body:["Each link opens a web search, so it cannot be a dead or invented address."],links:sk.next}])}); }
+  chapters.forEach(function(ch){ keepQuotes(ch.slides,B.text); });
   return {id:B.id,title:str(m.title,160)||"Untitled paper",created:new Date().toISOString().slice(0,10),map:m,chapters:chapters,text:B.text}; }
 function finish(){ var c=assemble(); store.save(c,B.text).then(renderLib,function(){ $("buildMsg").textContent="The course was built but could not be saved."; }); openCourse(c); }
 

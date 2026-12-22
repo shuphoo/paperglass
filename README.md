@@ -102,6 +102,12 @@ A build sends the paper's text (up to 300,000 characters) to the model about 7 t
 
 With Claude, Paperglass turns on Anthropic's server-side fallback, so a request that one model declines is retried on another model automatically.
 
+## The paper's own words
+
+Slides can carry one sentence quoted from the paper, shown under the heading **The paper's own words**. The agents are asked for the sentence a slide rests on most, and the app then searches the paper's text for it. A quote is shown only if it is found word for word; anything paraphrased, stitched together or invented is deleted before you see it. Line breaks, hyphenation and ligatures from the PDF are ignored in the comparison, and nothing else is.
+
+What this does and does not tell you: a shown quote is really in the paper. It does not prove that the slide's explanation of it is right, and a slide without a quote is not wrong; the agent may simply have reworded the sentence, which gets the quote removed.
+
 ## Share a course
 
 Every course under **Your courses** has a **Share** button. It saves the course as one file in your Downloads folder, named like `Paper-title.paperglass.html`, and on Windows and macOS opens the folder with the file selected. The message under the course list shows the full path. Send that file by email, chat or a shared drive.
